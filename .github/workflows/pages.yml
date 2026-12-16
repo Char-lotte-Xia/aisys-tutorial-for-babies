@@ -1,0 +1,61 @@
+name: Publish reading guides
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: publish-guides
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Build and validate all 784 pages
+        run: |
+          python -m pip install -r requirements.txt
+          python build.py --output "$RUNNER_TEMP/public"
+      - name: Update the Pages branch
+        run: |
+          git fetch origin gh-pages main
+          if [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]; then
+            echo "A newer version of main is available. Skipping publication."
+            exit 0
+          fi
+          git worktree add --detach "$RUNNER_TEMP/site" origin/gh-pages
+          rsync -a --delete --exclude=.git "$RUNNER_TEMP/public/人工智能系统精读/" "$RUNNER_TEMP/site/"
+          cd "$RUNNER_TEMP/site"
+          touch .nojekyll
+          echo "$GITHUB_SHA" > revision.txt
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit --allow-empty -m "Publish $GITHUB_SHA"
+          git push origin HEAD:gh-pages
+          echo "PUBLISHED=true" >> "$GITHUB_ENV"
+      # A GITHUB_TOKEN push alone does not trigger a branch-based Pages build.
+      - name: Request Pages build and verify the live revision
+        if: env.PUBLISHED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          url="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
+          for attempt in {1..48}; do
+            if [ "$(curl -fsSL --max-time 12 "${url}revision.txt?run=$GITHUB_RUN_ID&attempt=$attempt")" = "$GITHUB_SHA" ]; then
+              echo "Published $url" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Pages did not serve the expected revision."
+          exit 1

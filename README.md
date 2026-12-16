@@ -1,5 +1,7 @@
 # 人工智能系统 · 零基础逐页精读
 
+**[在线阅读 01–12 讲](https://char-lotte-xia.github.io/aisys-tutorial-for-babies/)**　·　[查看部署进度](https://github.com/Char-lotte-Xia/aisys-tutorial-for-babies/actions/workflows/pages.yml)
+
 跟着上海创智学院 Siyuan Feng 的 [System for Artificial Intelligence 2026 课程](https://syfeng.net/pages/teaching.html) 学习。第 01–12 讲共 **784 页讲解、784 道自测**。每页保留原课件页码，先看中文拆解，再试着独立回答一道问题。
 
 **[下载 12 讲精读包](https://github.com/Char-lotte-Xia/aisys-tutorial-for-babies/raw/refs/heads/main/dist/人工智能系统01-12精读.zip)**
@@ -44,6 +46,8 @@ python3 build.py --slides --output offline
 打开 `offline/人工智能系统精读/index.html`，或使用同目录上一级的 ZIP。脚本会比对课件 SHA-256，若上游文件更新，先核对页数和内容是否变化，再调整笔记与校验值。
 
 ## 后续修订
+
+每次推送到 `main` 时，GitHub Actions 会从源稿重建公开版，校验通过后更新 `gh-pages` 并核对线上版本。请在 `main` 修改源稿，发布分支由工作流维护。仓库里的离线下载包仍按下面的步骤生成并提交。
 
 - `notes/01.txt` 到 `notes/12.txt` 是讲解源稿。以 `@` 开头的行划分小节，其他每行对应一页，格式为 `标题|第一段/第二段|自测题|答案`。正文中用全角斜线或除号表示普通斜线或除法。
 - 运行 `python3 build.py` 生成公开版到 `dist/`，包含总目录、12 份 HTML、12 份 PDF 及压缩包。已有完整输出时，可用 `python3 build.py --only 3 4` 只重排指定讲次并重建全册索引和压缩包。
