@@ -10,6 +10,7 @@ parser=argparse.ArgumentParser()
 mode=parser.add_mutually_exclusive_group()
 mode.add_argument('--web',action='store_true',help='Render lazy-loaded slide images for GitHub Pages')
 mode.add_argument('--slides',action='store_true',help='Include locally rendered course slides')
+parser.add_argument('--reuse',type=Path,help='Previous site slides directory, keyed by the source manifest')
 parser.add_argument('--cache',type=Path,default=root/'cache')
 parser.add_argument('--output',type=Path,default=root/'dist')
 parser.add_argument('--only',nargs='+',type=int,choices=range(1,13))
@@ -18,6 +19,12 @@ path=args.output/'人工智能系统精读'
 path.mkdir(parents=True,exist_ok=True)
 if args.web:
  (path/'slides').mkdir(exist_ok=True)
+reuse=None
+if args.web:
+ manifest=(root/'sources.txt').read_bytes()
+ if args.reuse and (args.reuse/'sources.txt').is_file() and (args.reuse/'sources.txt').read_bytes()==manifest:
+  reuse=args.reuse
+ (path/'slides'/'sources.txt').write_bytes(manifest)
 sources=[s.split() for s in (root/'sources.txt').read_text().splitlines()]
 base_url='https://syfeng.net/assets/teaching/system-for-ai/2026/'
 
@@ -37,7 +44,7 @@ def render(number,filename,title0,digest):
   assert all((t,b,q,a)) and '/' in b
   data.append(t+'\n'+b.replace('/','\n')+'\n?'+q+'|'+a)
  src=None
- if args.slides or args.web:
+ if (args.slides or args.web) and not reuse:
   args.cache.mkdir(parents=True,exist_ok=True)
   f=args.cache/filename
   if not f.is_file():
@@ -56,15 +63,18 @@ def render(number,filename,title0,digest):
  
  out+=''.join(f'<a href="#p{i}">第 {i} 页起 · {t}</a>' for i,t in groups)+'</section></header>'
  out=out.replace('BOOK',name).replace('NUM',name[:2]).replace('TOTAL',str(len(data)))
- if not src:
+ if not src and not reuse:
   out=out.replace('先看原图，再读下面的中文拆解。点击图片可放大，','点击每页的原课件链接可对照学习。')
  opts=''
  for n,s in enumerate(data,1):
   title,*ps,qa=s.splitlines();q,a=qa[1:].split('|');q,a=html.escape(q),html.escape(a);g=[v for i,v in groups if n>=i][-1]
   body=''.join('<p>'+html.escape(p)+'</p>' for p in ps)
   opts+=f'<option value="p{n}">{n:02}　{html.escape(title)}</option>'
-  if src:
-   jpeg=src[n-1].get_pixmap(matrix=fitz.Matrix(1360/src[n-1].rect.width,1360/src[n-1].rect.width)).tobytes('jpg',jpg_quality=82)
+  if src or reuse:
+   if reuse:
+    jpeg=(reuse/f'{number:02}-{n:03}.jpg').read_bytes()
+   else:
+    jpeg=src[n-1].get_pixmap(matrix=fitz.Matrix(1360/src[n-1].rect.width,1360/src[n-1].rect.width)).tobytes('jpg',jpg_quality=82)
    if args.web:
     image_url=f'slides/{number:02}-{n:03}.jpg'
     (path/image_url).write_bytes(jpeg)
@@ -75,7 +85,7 @@ def render(number,filename,title0,digest):
    visual=f'<a href="{url}#page={n}" target="_blank" rel="noopener">对照原课件第 {n} 页 ↗</a>'
   nxt=f'<a href="#p{n+1}">下一页 →</a>' if n<len(data) else '<a href="#top">回到开头</a>'
   out+=f'''<article id="p{n}"><small>第 {n:02} / {len(data)} 页　 ·　{g[6:]}</small><h2>{html.escape(title)}</h2>{visual}{body}<details><summary>自测　{q}</summary>{a}</details><footer><a href="{url}#page={n}">对照原文 ↗</a>{nxt}</footer></article>'''
-  p=pdf.new_page(width=595,height=842 if src else 610)
+  p=pdf.new_page(width=595,height=842 if src or reuse else 610)
   def box(rect,msg,size,color='#183448',lh=1.5):
    res=p.insert_htmlbox(fitz.Rect(*rect),'<div lang="zh-Hans">'+msg+'</div>',css=f'*{{margin:0;padding:0;font-family:sans-serif;font-size:{size}pt;line-height:{lh};color:{color}}} p{{margin-bottom:7pt}}')
    if res[1]<.99:print(n,size,round(res[1],2))
@@ -83,14 +93,16 @@ def render(number,filename,title0,digest):
   box((517,18,590,42),f'{n:02} / {len(data)}',10)
   box((34,40,569,82),html.escape(title),18)
   rect=fitz.Rect(35,80,560,375.32)
-  if src:
+  if reuse:
+   p.insert_image(rect,stream=jpeg)
+  elif src:
    p.show_pdf_page(rect,src,n-1)
   else:
    rect=fitz.Rect(35,80,560,115)
    box((45,86,550,113),f'点击对照原课件第 {n} 页  /  {Path(filename).stem}',11,'#08756d')
   p.draw_rect(rect,color=(.81,.86,.87),width=.6)
-  box((35,392 if src else 136,560,718 if src else 475),body,14 if number!=5 else 12.4,lh=1.61)
-  shift=0 if src else 240
+  box((35,392 if src or reuse else 136,560,718 if src or reuse else 475),body,14 if number!=5 else 12.4,lh=1.61)
+  shift=0 if src or reuse else 240
   p.draw_rect((35,724-shift,560,807-shift),fill=(.9,.96,.94),color=None)
   box((46,731-shift,550,801-shift),'自测　'+q+'<br>解答　'+a,11.2,'#07564e')
   box((35,814-shift,561,838-shift),f'原课件　Siyuan Feng  /  Shanghai Innovation Institute　　　·　　　{Path(filename).stem}　 /　 {n:02}',8.6,'#496276')
@@ -130,7 +142,7 @@ out+='</aside>'
 data=[];count=0
 for i,h in files.items():
  filename=sources[i-1][0]
- src=fitz.open(args.cache/filename) if args.slides or args.web else None
+ src=fitz.open(args.cache/filename) if (args.slides or args.web) and not reuse else None
  pdf=p/h.replace('逐页伴读.html','逐页讲义.pdf');d=fitz.open(pdf)
  H=(p/h).read_text()
  assert len(d)==len(d.get_toc())==H.count('<details>')==H.count('<article')

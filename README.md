@@ -47,7 +47,7 @@ python3 build.py --slides --output offline
 
 ## 后续修订
 
-每次推送到 `main` 时，GitHub Actions 会从源稿和原课件重建带图网站，校验通过后更新 `gh-pages` 并核对线上版本。在本地运行 `python3 build.py --web --output offline/site` 可以预览同款网站。请在 `main` 修改源稿，发布分支由工作流维护。仓库里的离线下载包仍按下面的步骤生成并提交。
+每次推送到 `main` 时，GitHub Actions 会从源稿和原课件重建带图网站，校验通过后更新 `gh-pages` 并核对线上版本。若 `sources.txt` 未变，工作流复用已发布的逐页图片。课件版本变化时会按校验值重新下载并渲染。在本地运行 `python3 build.py --web --output offline/site` 可以预览同款网站。请在 `main` 修改源稿，发布分支由工作流维护。仓库里的离线下载包仍按下面的步骤生成并提交。
 
 - `notes/01.txt` 到 `notes/12.txt` 是讲解源稿。以 `@` 开头的行划分小节，其他每行对应一页，格式为 `标题|第一段/第二段|自测题|答案`。正文中用全角斜线或除号表示普通斜线或除法。
 - 运行 `python3 build.py` 生成轻量下载版到 `dist/`，包含总目录、12 份 HTML、12 份 PDF 及压缩包。已有完整输出时，可用 `python3 build.py --only 3 4` 只重排指定讲次并重建全册索引和压缩包。
