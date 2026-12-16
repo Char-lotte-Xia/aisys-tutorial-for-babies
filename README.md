@@ -2,11 +2,11 @@
 
 **[在线阅读 01–12 讲](https://char-lotte-xia.github.io/aisys-tutorial-for-babies/)**　·　[查看部署进度](https://github.com/Char-lotte-Xia/aisys-tutorial-for-babies/actions/workflows/pages.yml)
 
-跟着上海创智学院 Siyuan Feng 的 [System for Artificial Intelligence 2026 课程](https://syfeng.net/pages/teaching.html) 学习。第 01–12 讲共 **784 页讲解、784 道自测**。每页保留原课件页码，先看中文拆解，再试着独立回答一道问题。
+跟着上海创智学院 Siyuan Feng 的 [System for Artificial Intelligence 2026 课程](https://syfeng.net/pages/teaching.html) 学习。第 01–12 讲共 **784 页讲解、784 道自测**。在线版每页直接显示对应课件图，点击图片可以放大。下方是中文拆解和可展开的自测题。
 
 **[下载 12 讲精读包](https://github.com/Char-lotte-Xia/aisys-tutorial-for-babies/raw/refs/heads/main/dist/人工智能系统01-12精读.zip)**
 
-解压后用浏览器打开 `index.html`，可以跨讲搜索、按小节跳转。网页里的绿色自测框可展开答案。PDF 适合做批注，每页都有对应原课件的链接。公开版的讲解和自测可离线阅读，对照原课件需联网。部分浏览器会忽略 PDF 页码链接，此时按讲义右上角的页码定位。
+解压后用浏览器打开 `index.html`，可以跨讲搜索、按小节跳转。网页里的绿色自测框可展开答案。PDF 适合做批注，每页都有对应原课件的链接。仓库中的轻量下载包只含讲解、自测与原课件链接，带图离线版可按下方步骤生成。部分浏览器会忽略 PDF 页码链接，此时按讲义右上角的页码定位。
 
 ## 先试一条学习路线
 
@@ -47,10 +47,10 @@ python3 build.py --slides --output offline
 
 ## 后续修订
 
-每次推送到 `main` 时，GitHub Actions 会从源稿重建公开版，校验通过后更新 `gh-pages` 并核对线上版本。请在 `main` 修改源稿，发布分支由工作流维护。仓库里的离线下载包仍按下面的步骤生成并提交。
+每次推送到 `main` 时，GitHub Actions 会从源稿和原课件重建带图网站，校验通过后更新 `gh-pages` 并核对线上版本。在本地运行 `python3 build.py --web --output offline/site` 可以预览同款网站。请在 `main` 修改源稿，发布分支由工作流维护。仓库里的离线下载包仍按下面的步骤生成并提交。
 
 - `notes/01.txt` 到 `notes/12.txt` 是讲解源稿。以 `@` 开头的行划分小节，其他每行对应一页，格式为 `标题|第一段/第二段|自测题|答案`。正文中用全角斜线或除号表示普通斜线或除法。
-- 运行 `python3 build.py` 生成公开版到 `dist/`，包含总目录、12 份 HTML、12 份 PDF 及压缩包。已有完整输出时，可用 `python3 build.py --only 3 4` 只重排指定讲次并重建全册索引和压缩包。
+- 运行 `python3 build.py` 生成轻量下载版到 `dist/`，包含总目录、12 份 HTML、12 份 PDF 及压缩包。已有完整输出时，可用 `python3 build.py --only 3 4` 只重排指定讲次并重建全册索引和压缩包。
 - 脚本检查书签、页码链接、讲解和自测内容，并校验 ZIP。提交源稿与公开版产物时，请保留 `cache/` 和 `offline/` 的忽略规则。
 - 反馈勘误时请附上讲次和页码，例如「04 P107 第二轮累加」。
 

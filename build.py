@@ -7,13 +7,17 @@ import fitz
 
 root=Path(__file__).resolve().parent
 parser=argparse.ArgumentParser()
-parser.add_argument('--slides',action='store_true',help='Include locally rendered course slides')
+mode=parser.add_mutually_exclusive_group()
+mode.add_argument('--web',action='store_true',help='Render lazy-loaded slide images for GitHub Pages')
+mode.add_argument('--slides',action='store_true',help='Include locally rendered course slides')
 parser.add_argument('--cache',type=Path,default=root/'cache')
 parser.add_argument('--output',type=Path,default=root/'dist')
 parser.add_argument('--only',nargs='+',type=int,choices=range(1,13))
 args=parser.parse_args()
 path=args.output/'人工智能系统精读'
 path.mkdir(parents=True,exist_ok=True)
+if args.web:
+ (path/'slides').mkdir(exist_ok=True)
 sources=[s.split() for s in (root/'sources.txt').read_text().splitlines()]
 base_url='https://syfeng.net/assets/teaching/system-for-ai/2026/'
 
@@ -33,7 +37,7 @@ def render(number,filename,title0,digest):
   assert all((t,b,q,a)) and '/' in b
   data.append(t+'\n'+b.replace('/','\n')+'\n?'+q+'|'+a)
  src=None
- if args.slides:
+ if args.slides or args.web:
   args.cache.mkdir(parents=True,exist_ok=True)
   f=args.cache/filename
   if not f.is_file():
@@ -60,8 +64,13 @@ def render(number,filename,title0,digest):
   body=''.join('<p>'+html.escape(p)+'</p>' for p in ps)
   opts+=f'<option value="p{n}">{n:02}　{html.escape(title)}</option>'
   if src:
-   img=base64.b64encode(src[n-1].get_pixmap(matrix=fitz.Matrix(1360/src[n-1].rect.width,1360/src[n-1].rect.width)).tobytes('jpg',jpg_quality=82)).decode()
-   visual=f'''<img loading="lazy" alt="原课件第 {n} 页" onclick="document.fullscreenElement?document.exitFullscreen():this.requestFullscreen?this.requestFullscreen():this.style.width=this.style.width===&quot;180%&quot;?&quot;100%&quot;:&quot;180%&quot;" src="data:image/jpeg;base64,{img}">'''
+   jpeg=src[n-1].get_pixmap(matrix=fitz.Matrix(1360/src[n-1].rect.width,1360/src[n-1].rect.width)).tobytes('jpg',jpg_quality=82)
+   if args.web:
+    image_url=f'slides/{number:02}-{n:03}.jpg'
+    (path/image_url).write_bytes(jpeg)
+   else:
+    image_url='data:image/jpeg;base64,'+base64.b64encode(jpeg).decode()
+   visual=f'''<img loading="lazy" alt="原课件第 {n} 页" onclick="document.fullscreenElement?document.exitFullscreen():this.requestFullscreen?this.requestFullscreen():this.style.width=this.style.width===&quot;180%&quot;?&quot;100%&quot;:&quot;180%&quot;" src="{image_url}">'''
   else:
    visual=f'<a href="{url}#page={n}" target="_blank" rel="noopener">对照原课件第 {n} 页 ↗</a>'
   nxt=f'<a href="#p{n+1}">下一页 →</a>' if n<len(data) else '<a href="#top">回到开头</a>'
@@ -121,11 +130,18 @@ out+='</aside>'
 data=[];count=0
 for i,h in files.items():
  filename=sources[i-1][0]
- src=fitz.open(args.cache/filename) if args.slides else None
+ src=fitz.open(args.cache/filename) if args.slides or args.web else None
  pdf=p/h.replace('逐页伴读.html','逐页讲义.pdf');d=fitz.open(pdf)
  H=(p/h).read_text()
  assert len(d)==len(d.get_toc())==H.count('<details>')==H.count('<article')
- assert H.count('data:image/jpeg')==(len(d) if src else 0)
+ assert H.count('data:image/jpeg')==(len(d) if args.slides else 0)
+ if args.web:
+  articles=H.split('<article id="')[1:]
+  for page,article in enumerate(articles,1):
+   image_url=f'slides/{i:02}-{page:03}.jpg'
+   assert article.startswith(f'p{page}"') and article.count('<img ')==1
+   assert article.index(f'src="{image_url}"') < article.index('<p>') < article.index('<details>')
+   assert fitz.Pixmap(str(p/image_url)).width >= 1360
  if src: assert len(src)==len(d)
  a=[];j=0
  for line in lines(i):
@@ -148,6 +164,9 @@ for i,h in files.items():
 assert len(data)==784
 out+='''<p>原课件见 <a href="https://syfeng.net/pages/teaching.html">课程主页</a>。讲解与自测为补充学习材料。硬件、模型及代码版本按课件解读，示例代码没有在目标硬件上实测。</p></div></main><script>const db='''+json.dumps(data,ensure_ascii=False).replace('<','\\u003c')+''';const s=document.querySelector('#search'),r=document.querySelector('#results'),home=document.querySelector('#home');function find(){let v=s.value.trim().toLowerCase();r.replaceChildren();home.hidden=!!v;if(!v)return;let rows=db.filter(x=>v.split(/\\s+/).every(k=>x[2].includes(k)));r.textContent='匹配 '+rows.length+' 页';for(let [name,link] of rows){let a=document.createElement('a');a.textContent=name;a.href=link;r.append(a)}}s.oninput=find;window.onpageshow=find;</script></html>'''
 (p/'index.html').write_text(out)
+if args.web:
+ print('Validated',len(data),'illustrated pages')
+ raise SystemExit(0)
 zpath=p.parent/'人工智能系统01-12精读.zip'
 with zipfile.ZipFile(zpath,'w',zipfile.ZIP_DEFLATED,compresslevel=3) as z:
  for f in sorted(p.iterdir()):
