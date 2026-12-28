@@ -1,0 +1,267 @@
+\def\key{1}
+\input{layout.tex}
+\begin{document}
+\banner{参考答案与评分细则}{一、单选题\quad 每题 2 分}
+\boxnote{速查\qquad 01\quad C\qquad 02\quad B\qquad 03\quad D\qquad 04\quad A}
+本册与试题册页码一一对应。课件定位使用原 PPT 的 PDF 页序，含封面。妙记按上课次数编号，时间指发言段起点。题目、数值和评分细则均为自拟。
+\ans{01}{C\quad 先按样本数加权，再取负梯度方向}
+本地均值乘以样本数才能还原梯度和。卡 0 的和为 $3(-2)=-6$，卡 1 的和为 $1(4)=4$。合并后共有 4 个样本，所以
+\[
+g=\frac{-6+4}{3+1}=-0.5,\qquad \Delta w=w_{\rm new}-w_{\rm old}=-0.2g=+0.1.
+\]
+若直接平均两个本地均值，会得到 $g=1$，误选 A。若只看梯度符号而忘记 SGD 的减号，会误选 B。
+\refp{Lecture 01 · P6–7\quad Lecture 10 · P7}
+\splitq
+\ans{02}{B\quad 用额外的参数收集换取更短的驻留时间}
+一张卡只长期保存一片权重。前向前通过 All-Gather 还原完整权重。前向结束立即释放后，反向求输入梯度仍要用到权重，因此需要再做一次 All-Gather。
+梯度仍需汇总来自不同数据的贡献。优化器状态如何切分由分片策略决定，提前释放临时副本不改变它的大小。
+\refp{Lecture 10 · P74–79}
+\splitq
+\ans{03}{D\quad 按查询行划分可减少跨 warp 合并}
+按键切时，同一行的候选键分散在多个 warp，每个 warp 只得到局部统计量和局部加权和，最终还得合并。按查询行切时，一个 warp 能独立处理自己负责的行，复用共同的 K、V。每行要看的键、头宽和掩码都保持不变。
+\refp{Lecture 08 · P14–16}
+\splitq
+\ans{04}{A\quad 按跨卡的词元与专家配对计费}
+卡 0 的 AC 只跨卡去 C，CD 要分别去 C 和 D，共 3 次。卡 1 的 BD 和 BC 都只跨卡去 B，共 2 次。逐次计算派发和返回，有
+\[
+V_{\rm dispatch}=5\times2=10\ {\rm KiB},\qquad V_{\rm return}=5\times1=5\ {\rm KiB}.
+\]
+全网发送量为 $10+5=15$ KiB。CD 虽然发往同一张卡，题设明确不合并。每次发送对应的接收不再另加。
+\refp{Lecture 11 · P39–45}
+\newpage
+\banner{二、填空题}{每空 1 分\quad 共 12 分}
+\ans{05}{28 KiB，12 KiB}
+一个向量占 $2048\times2=4096$ B，即 4 KiB。加法读二写一，缩放和 ReLU 各读一写一。共 $(3+2+2)\times4=28$ KiB。融合后只读 X、Y，写 Z，共 $3\times4=12$ KiB。差值等于 T、U 各省一次写回和一次读入。
+\refp{Lecture 06 · P18–23}
+\vfill
+\ans{06}{4 B，92 B}
+$T[r,c]=A[c,r]$，故原步幅 $(40,4)$ B 交换成 $(4,40)$ B。两位置相差 3 行、2 列，偏移增加 $3\times4+2\times40=92$ B。转置视图仍沿用原存储。
+\refp{Lecture 03 · P13–16}
+\vfill
+\ans{07}{6，256 KiB}
+每组 $24/4=6$ 个查询头。历史 KV 按 4 个头存储，读量为 $256\times4\times64\times2\times2=262144$ B。末两个 2 分别代表 K 和 V 两份、每元素两字节。按题设只读一次，不再乘组内查询头数。
+\refp{Lecture 07 · P28–32、P42}
+\vfill
+\ans{08}{2，8}
+共同前缀可共享 $\lfloor 9/4\rfloor=2$ 块。独立分配需 $\lceil13/4\rceil+\lceil17/4\rceil+\lceil11/4\rceil=4+5+3=12$ 块。每个共享块从三份减到一份，剩 $12-2(3-1)=8$ 块。第 9 个词元所在块从第 10 个词元起已分叉。
+\refp{Lecture 08 · P42–43\quad Lecture 12 · P39–41}
+\vfill
+\ans{09}{32 KiB，544 KiB}
+共 $2^{20}/64=2^{14}$ 组，每组的比例因子占 2 B，合计 $2^{15}$ B，即 32 KiB。权重占 $2^{20}\times4/8=2^{19}$ B，即 512 KiB。两项相加得到 544 KiB。
+\refp{Lecture 13 · P7–9}
+\vfill
+\ans{10}{2，Reduce-Scatter（求和）}
+注意力输出投影和前馈网络第二个线性层各需把部分和相加一次。独立的 All-Gather 使每个分片被所有卡使用，反向要对各卡贡献求和，再把各段交还对应卡。只切片会漏掉其他卡的贡献。
+\refp{Lecture 11 · P9–10、P13、P17}
+\newpage
+\banner{三、计算与简答题}{本页 12 分}
+\ans{11}{共享节点的正向与反向微分}
+\textbf{（1）前向值。} $a=3\times2=6$，$b=6+2=8$，$c=6\times2=12$，$L=8\times12=96$。\points{1}
+
+\textbf{（2）正向模式。} 沿计算顺序传递方向导数，每个乘法都要保留两项。\points{2}
+\begin{align*}
+\dot a&=\dot w x+w\dot x=0+3=3,&\dot b&=\dot a+\dot x=4,\\
+\dot c&=\dot a x+a\dot x=6+6=12,&\dot L&=\dot b c+b\dot c=48+96=144.
+\end{align*}
+\textbf{（3）反向模式。} 记 $\bar v=\partial L/\partial v$。从 $\bar L=1$ 出发，$\bar b=c=12$，$\bar c=b=8$。在 $a$ 处要把经 $b$ 和 $c$ 回来的梯度相加。\points{1}
+\[
+\bar a=\bar b\cdot 1+\bar c\cdot x=12+8\times2=28.
+\]
+$x$ 直接进入 $b,c$，也通过 $a$ 影响损失。因此 $\bar x=\bar b+\bar c a+\bar a w=12+48+84=144$。\points{1}
+
+$w$ 只经 $a$ 传递，$\bar w=\bar a x=28\times2=56$。\points{1}
+\boxnote{验算\quad 本题种子选的是 $x$ 方向，故 $\dot L$ 应与 $\bar x$ 相同。若得到 84，漏掉了 $x$ 到 $b,c$ 的两条直接路径。}
+\refp{Lecture 02 · P10、P13–18、P23}
+\record{第 02 次课 00:36:37、00:48:55}
+\splitq
+\ans{12}{缓存行与访问顺序}
+\textbf{（1）两种顺序均缺失 8 次。} 每行缓存可装 $16/4=4$ 个元素。逐行时每 4 次访问是一次缺失、三次命中。共 $4\times(8/4)=8$ 次缺失。\points{1}
+
+按地址把缓存行编号为 0 到 7。逐列时，列 0、1、2、3 各自的访问序列都是 $0,2,4,6$。四个槽恰好装下这四行，只有列 0 缺失 4 次。列 4 至 7 改为 $1,3,5,7$，再缺失 4 次。\points{2}
+
+\textbf{（2）三槽时缺失 32 次。} 第一次装入 6 时已淘汰 0，下一次装入 0 又淘汰 2。连续两次使用同一行之间跨过三个不同的其他行，LRU 无法保留它。两组列都发生这种循环，$4\times8$ 次访问全部缺失。\points{2}
+
+\textbf{（3）LRU 淘汰 B，FIFO 淘汰 A。} 第三次访问 A 刷新了最近使用时间，进入缓存的先后顺序保持不变。\points{1}
+\refp{Lecture 03 · P13–15}
+\record{第 03 次课 00:48:44、00:50:32\quad 第 12 次课 01:31:16}
+\newpage
+\banner{硬件与算子}{本页 12 分}
+\ans{13}{从启动配置追踪到实际地址}
+\textbf{（1）启动范围。} $\mathrm{gridDim}=(3,3,1)$ 给出 $3\times3=9$ 个块。每块的 $\mathrm{blockDim}=(16,4,1)$ 给出 $16\times4=64$ 个线程，总计 $9\times64=576$ 个线程。\points{1}
+
+网格覆盖 12 行、48 列，包含全部目标元素。只有 $10\times45=450$ 个有效线程，因此 $576-450=126$ 个不写入。\points{1}
+
+\textbf{（2）块内编号。} $x$ 变化最快。先跳过三个完整的线程行，再走 9 个位置。块内编号 $t=3\times16+9=57$。用 $57=1\times32+25$ 得 warp 编号 1、lane 编号 25。\points{2}
+
+\textbf{（3）全局位置。} 分别用块号乘对应块大小，再加块内坐标。\points{1}
+\[
+r=1\times4+3=7,\qquad c=2\times16+9=41.
+\]
+跨行必须按实际步幅计算，偏移为 $(7\times48+41)\times4=377\times4=1508$ B。\points{1}
+\boxnote{区分三个宽度\quad 16 决定块内编号，45 决定写入是否合法，48 决定相邻两行首地址相隔多少个元素。}
+\refp{Lecture 04 · P32–33、P42–46、P50–51}
+\record{第 04 次课 01:52:32、02:04:29\quad 第 05 次课 00:08:25}
+\splitq
+\ans{14}{块形状与 Roofline}
+\textbf{（1）容量。} 两个输入块形状是 $i\times4$、$4\times j$，输出块是 $i\times j$。须满足 $4i+4j+ij\le128$。依次代入得到 80、128、224，故排除 $(8,16)$。\points{2}
+
+\textbf{（2）数请求。} 全矩阵有 $(32/i)(32/j)$ 个输出块。每块分 $32/4=8$ 轮，每轮读入 $4i+4j$ 个元素。因此总读元素数为 $32^3(1/i+1/j)$。此外写回 $32^2=1024$ 个元素一次。\points{1}
+\begin{center}\begin{tabular}{cccc}\toprule
+形状 & 读入元素 & 总字节 & 总请求量\\\midrule
+$(4,8)$ & 12288 & $(12288+1024)\times4=53248$ & 52 KiB\\
+$(8,8)$ & 8192 & $(8192+1024)\times4=36864$ & 36 KiB\\\bottomrule
+\end{tabular}\end{center}
+应选 $(8,8)$。增大行块使同一批 B 元素服务更多输出行。\points{1}
+
+\textbf{（3）瓶颈。} 共 $2\times32^3=65536$ FLOP，算术强度 $65536/36864=16/9$ FLOP/B。机器平衡点为 $8/2=4$ FLOP/B，前者更小，受 DRAM 带宽限制。\points{1}
+
+若有 L2，重复请求可在 L2 命中。需另算实际经过 DRAM 接口的流量才能判断该层瓶颈。\points{1}
+\refp{Lecture 03 · P18–19、P30–34\quad Lecture 04 · P110–114}
+\record{第 03 次课 01:43:39、01:48:43}
+\newpage
+\banner{流水线与注意力}{本页 12 分}
+\ans{15}{输入双缓冲的生产与消费}
+\textbf{（1）最早执行表。} 每行 1 分。区间左端为开始时刻，右端为结束时刻，单位为 ms。\points{3}
+\begin{center}\begin{tabular}{ccccc}\toprule
+操作 & 块 1 & 块 2 & 块 3 & 块 4\\\midrule
+搬入 & 0--3 & 3--6 & 8--11 & 13--16\\
+计算 & 3--8 & 8--13 & 13--18 & 18--23\\
+搬出 & 8--10 & 13--15 & 18--20 & 23--25\\\bottomrule
+\end{tabular}\end{center}
+块 1、3 共用槽一，块 2、4 共用槽二。搬入引擎在 6 ms 已空闲，但槽一要等到 8 ms 才释放，故块 3 从 $\max(6,8)=8$ 开始搬入。块 4 同理从 $\max(11,13)=13$ 开始。每次计算还须等上一次计算结束和本块搬入完成。
+
+\textbf{（2）下界。} 第一次计算最早在 3 ms 启动。四次计算必须串行，最后一次搬出还要 2 ms。故总耗时至少 $3+4\times5+2=25$ ms。表中计算连续，末块于 25 ms 搬出完毕，达到下界。\points{1}
+
+\textbf{（3）单槽。} 下一次搬入必须等上一块计算完成。四块计算分别在 8、16、24、32 ms 结束。前三次搬出都可与下一次搬入重叠，最后再加 2 ms，共 $4(3+5)+2=34$ ms。双缓冲节省 $34-25=9$ ms。\points{2}
+\refp{Lecture 05 · P17–18、P39}
+\record{第 07 次课 00:05:38、00:07:51}
+\splitq
+\ans{16}{同一存储顺序，两种可见关系}
+\textbf{（1）公式。} 令 $Q=XW_Q,K=XW_K,V=XW_V$，键宽为 $d_k$。对每一行分别归一化。\points{2}
+\[
+O=\operatorname{softmax}\left(\frac{QK^\top}{\sqrt{d_k}}+M\right)V,\quad
+ M_{ij}=\begin{cases}0&\text{可见}\\-\infty&\text{不可见}\end{cases}
+\]
+\textbf{（2）可见性。} 行列顺序均为 ABCDEF。独立文档仅看本篇前缀，树上仅看自己和祖先。下式用 1 标记可见位置。\points{3}
+\[
+\text{独立文档}\quad\begin{pmatrix}
+1&0&0&0&0&0\\1&1&0&0&0&0\\1&1&1&0&0&0\\0&0&0&1&0&0\\0&0&0&1&1&0\\0&0&0&1&1&1
+\end{pmatrix}
+\qquad\text{树形验证}\quad\begin{pmatrix}
+1&0&0&0&0&0\\1&1&0&0&0&0\\1&1&1&0&0&0\\1&0&0&1&0&0\\1&0&0&1&1&0\\1&0&0&1&1&1
+\end{pmatrix}
+\]
+右图 D、E、F 额外能看见根 A。B、C 虽排在前面，却在另一条分支上。
+
+\textbf{（3）E 的输出。} 可见键 A、D、E 等分概率，各占 $1/3$，输出 $(6+3+0)/3=3$。\points{1}
+\refp{Lecture 07 · P9–12、P15–19\quad Lecture 13 · P43–46}
+\record{第 08 次课 00:08:41、00:33:18\quad 第 14 次课 00:46:09}
+\newpage
+\banner{片上资源与分布式通信}{本页 16 分}
+\ans{17}{FlashAttention 的片上预算}
+\textbf{（1）单缓冲。} Q 块占 $32\times64\times2=4096$ B，输出累加器占 $32\times64\times4=8192$ B。加上临时量 4 KiB，固定开销为 16 KiB。\points{1}
+
+设键块长为 $b$。每个位置有一行 K 和一行 V，共 $2\times64\times2=256$ B。统一成字节列式得\points{1}
+\[
+16\times1024+256b\le32\times1024,\qquad b\le64.
+\]
+候选中最大可取 64。此时 K、V 各占 8 KiB，正好用完片上预算。\points{1}
+
+\textbf{（2）轮数。} 共有 $96/32=3$ 个查询块。每块扫描 $\lceil160/64\rceil=3$ 轮，依次覆盖 64、64、32 个有效键。共 $3\times3=9$ 对块，最后一轮仅 32 个有效键。\points{2}
+
+\textbf{（3）双缓冲。} 固定开销不变，K、V 同时保留当前块和下一块，$512b\le16384$，最大取 32。\points{1}
+
+\textbf{（4）版本。} FA2 可在块内按查询行给 warp 分工，复用 K、V，减少行内部分结果的合并。FA3 可让异步数据搬运和矩阵乘重叠，也可将不同块的矩阵乘与 softmax 交叠。每版答出一点即可。\points{2}
+\refp{Lecture 08 · P6–8、P13–18}
+\record{第 14 次课 00:50:50}
+\splitq
+\ans{18}{四卡原语与广播路径}
+\textbf{（1）先归约再分发。} 按位置相加，得到\points{2}
+\[
+[1+2+1+4,\ 3+4+1+0,\ 5+6+2+3,\ 7+8+2+1]=[8,8,16,18].
+\]
+Reduce-Scatter 后，rank 0 至 3 分别保留 $[8],[8],[16],[18]$。再按顺序 All-Gather，每卡均为 $[8,8,16,18]$，等价于求和 All-Reduce。\points{1}
+
+\textbf{（2）All-to-All。} 把每张源卡的向量写成一行，目标卡 $j$ 取第 $j$ 列，按来源顺序排列。这里保留全部标量，不做加法。\points{2}
+\begin{center}\begin{tabular}{cccc}\toprule
+rank 0 & rank 1 & rank 2 & rank 3\\\midrule
+$[1,2,1,4]$ & $[3,4,1,0]$ & $[5,6,2,3]$ & $[7,8,2,1]$\\\bottomrule
+\end{tabular}\end{center}
+\textbf{（3）倍增广播。} 持有数据的节点数按 $1\to2\to4\to8$ 增长，三轮分别发送 1、2、4 份，共 $7\times8=56$ MiB。\points{2}
+
+每轮传输并行，关键路径上只有三次启动和三份数据，故 $T=3(2+8/2)=18$ 微秒。\points{1}
+\refp{Lecture 09 · P19–24、P36–37、P45–46}
+\record{第 10 次课 00:06:59、00:12:42}
+\newpage
+\banner{通信和显存}{本页 16 分}
+\ans{19}{为张量并行选择通信实现}
+\textbf{（1）统一单位。} 总时间为轮数乘每轮启动时间，再加每卡发送量除以带宽。收发重叠，无须把传输项翻倍。每种方案的轮数和发送量合计 1 分，时间式 1 分。\points{4}
+\begin{center}\begin{tabular}{cccc}\toprule
+方案 & 轮数 & 每卡发送量 / KiB & 总耗时 / 微秒\\\midrule
+Ring & $2(8-1)=14$ & $14N/8=7N/4$ & $28+7N/16$\\
+递归倍增 & $\log_2 8=3$ & $3N$ & $6+3N/4$\\\bottomrule
+\end{tabular}\end{center}
+\textbf{（2）代入比较。} $N=32$ 时，Ring 用 $28+14=42$ 微秒，递归倍增用 $6+24=30$ 微秒，选递归倍增。\points{1}
+
+$N=128$ 时，Ring 用 $28+56=84$ 微秒，递归倍增用 $6+96=102$ 微秒，选 Ring。\points{1}
+
+小消息更受启动开销影响。Ring 多用 22 微秒启动，却能节省 $5N/16$ 微秒传输时间。令 $5N/16=22$ 可知交点在 $N=70.4$，恰好位于两个测试值之间。\points{1}
+
+\textbf{（3）两次归约。} 每次每卡发送 $14\times(128/8)=224$ KiB，两次共 448 KiB。题目求单卡发送量，无需再乘卡数。\points{1}
+\refp{Lecture 09 · P42–49\quad Lecture 11 · P13}
+\record{第 10 次课 00:32:20\quad 第 13 次课 00:49:21、00:50:32}
+\splitq
+\ans{20}{显存约束下的 ZeRO 选择}
+\textbf{（1）每卡持久状态。} 只将分片项除以卡数。每种方案 1 分。\points{4}
+\begin{center}\begin{tabular}{lccc}\toprule
+方案 & 每卡状态 & 每卡 GiB & 是否满足 18 GiB\\\midrule
+DDP & $P+G+O$ & $6+6+36=48$ & 否\\
+ZeRO-1 & $P+G+O/4$ & $6+6+9=21$ & 否\\
+ZeRO-2 & $P+(G+O)/4$ & $6+1.5+9=16.5$ & 是\\
+ZeRO-3 & $(P+G+O)/4$ & $48/4=12$ & 是\\\bottomrule
+\end{tabular}\end{center}
+\textbf{（2）发送量。} 四卡环上每个原语走三轮，每轮发全量的四分之一。故一次梯度 Reduce-Scatter 发 $3G/4$，一次参数 All-Gather 发 $3P/4$。\points{1}
+
+ZeRO-2 每步发 $3(G+P)/4=9$ GiB。ZeRO-3 每步发 $3(G+2P)/4=13.5$ GiB。两者都达标，按发送量最小应选 ZeRO-2，每步每卡少发 4.5 GiB。\points{2}
+
+\textbf{（3）保留完整权重。} 可省该层反向前的一次 All-Gather。完整副本驻留更久，可能抬高显存峰值，具体取决于与其他临时量的重叠。持久状态预算不能保证运行时一定放得下。\points{1}
+\refp{Lecture 10 · P26–28、P64–65、P79}
+\record{第 10 次课 01:27:25}
+\newpage
+\banner{调度与服务}{本页 12 分}
+\ans{21}{画出训练流水线}
+\textbf{（1）GPipe。} S1 最早第 2 拍接到微批 1，第 5 拍结束全部前向。第 6 拍 S1 执行 B4，因此 S0 最早在第 7 拍执行 B4。\points{2}
+\begin{center}\begin{tabular}{c|*{10}{c}}\toprule
+拍 &1&2&3&4&5&6&7&8&9&10\\\midrule
+S0 & F1&F2&F3&F4&--&--&B4&B3&B2&B1\\
+S1 & --&F1&F2&F3&F4&B4&B3&B2&B1&--\\\bottomrule
+\end{tabular}\end{center}
+\textbf{（2）同步 1F1B。} S1 第 3 拍结束 B1，S0 必须等到第 4 拍才能接着做 B1。第 9 拍 S0 等待 S1 的 B4，最后一拍才能释放微批 4。\points{2}
+\begin{center}\begin{tabular}{c|*{10}{c}}\toprule
+拍 &1&2&3&4&5&6&7&8&9&10\\\midrule
+S0 & F1&F2&--&B1&F3&B2&F4&B3&--&B4\\
+S1 & --&F1&B1&F2&B2&F3&B3&F4&B4&--\\\bottomrule
+\end{tabular}\end{center}
+\textbf{（3）空闲率与激活。} S0 两种排法都是 10 拍里有 8 拍工作，空闲率 $2/10=20\%$。\points{1}
+
+每拍末计数等于已完成 F 数减已完成 B 数。GPipe 的序列为 $1,2,3,4,4,4,3,2,1,0$，峰值 4 份。1F1B 为 $1,2,2,1,2,1,2,1,1,0$，峰值 2 份。\points{1}
+\refp{Lecture 10 · P98–105}
+\record{第 11 次课 00:18:39、00:32:01}
+\splitq
+\ans{22}{连续批处理的首词延迟}
+\textbf{（1）逐轮补位。} B 在 4 ms 完成，C 比 D 先到，优先补位。A 在 8 ms 完成，D 接替 A。\points{2}
+\begin{center}\begin{tabular}{c|cccccc}\toprule
+返回时刻 / ms & 2 & 4 & 6 & 8 & 10 & 12\\\midrule
+活跃请求 & A、B & A、B & A、C & A、C & D、C & D\\
+本轮结束者 & -- & B & -- & A & C & D\\\bottomrule
+\end{tabular}\end{center}
+\textbf{（2）指标。} TTFT（Time to First Token）是请求到达到收到首个输出词元的时间，包含排队。TPOT（Time per Output Token）为首词之后的平均输出间隔，等于末词与首词时刻之差除以输出长度减一。\points{1}
+
+C 在 6、8、10 ms 收到输出。TTFT 为 $6-0=6$ ms，TPOT 为 $(10-6)/(3-1)=2$ ms/token。\points{1}
+
+D 在 10、12 ms 收到输出。TTFT 为 $10-3=7$ ms，TPOT 为 $(12-10)/(2-1)=2$ ms/token。\points{1}
+
+\textbf{（3）固定批次。} 第一批等 A 到 8 ms 才结束，C 在第二批第一轮结束时收到首词，即 10 ms。相比连续补位，TTFT 增加 $10-6=4$ ms。\points{1}
+\refp{Lecture 12 · P4、P6–15}
+\record{第 12 次课 00:21:16\quad 第 13 次课 00:53:44}
+\end{document}

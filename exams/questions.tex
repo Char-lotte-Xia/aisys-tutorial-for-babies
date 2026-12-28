@@ -1,0 +1,181 @@
+\input{layout.tex}
+\begin{document}
+\banner{人工智能系统 · 期末模拟卷}{闭卷\quad 120 分钟\quad 100 分}
+姓名\ \blank\qquad 学号\ \blank\qquad 开始时间\ \blank
+\boxnote{全卷 22 题。单选 8 分，填空 12 分，计算与简答 80 分。建议分别用 8、12、90 分钟，留 10 分钟检查。无需计算器，可保留准确分数。写出关键步骤和单位。}
+\textbf{通用约定}\quad 下标从 0 开始，$1\,\mathrm{KiB}=2^{10}$ B，$1\,\mathrm{MiB}=2^{20}$ B，$1\,\mathrm{GiB}=2^{30}$ B。GB 和 GFLOP 采用十进制。通信量默认只计发送，不重复计接收。
+
+{\large\sffamily\bfseries 一、单项选择题}\hfill 每题 2 分，只有一个正确答案
+\q{01}{数据并行的梯度}{2}
+两卡分别处理 3 个和 1 个样本，本地平均梯度为 $-2$ 和 $4$。若每个样本等权，学习率为 0.2，无动量和权重衰减，一步 SGD 后参数的变化量（新值减旧值）是（\quad ）。
+\par\quad A. $-0.2$\hfill B. $-0.1$\hfill C. $+0.1$\hfill D. $+0.4$\hspace{12mm}
+\vfill
+\q{02}{分片与显存峰值}{2}
+某层参数按卡分片。前向前已收集完整权重。若前向后立即释放完整副本，且反向计算仍需完整权重、不能从别处复用，下列哪项成立？（\quad ）
+\mc{能省去反向前的参数收集。}{缩短完整权重的驻留时间，但反向前需再次收集。}{该层梯度从此不需要跨卡归约。}{每卡的优化器状态必然增加到原来的两倍。}
+\vfill
+\q{03}{注意力的并行分工}{2}
+一个线程块内，多个 warp 处理同一批查询。若从各自分摊不同的键值块改为各自负责不同的查询行，并共享所需键值，直接减少的是（\quad ）。
+\mc{每行需要比较的合法键数量。}{每个头的特征维度。}{为防止读取未来词元而施加的因果约束。}{同一查询行的局部结果在不同 warp 间合并的工作。}
+\vfill
+\q{04}{专家路由}{2}
+卡 0 放专家 A、B，卡 1 放 C、D。卡 0 的两个词元分别选 AC、CD，卡 1 的两个词元分别选 BD、BC。每个跨卡分配发送 2 KiB 输入，返回 1 KiB 结果，不合并。两卡合计发送（\quad ）。
+\par\quad A. 15 KiB\hfill B. 12 KiB\hfill C. 18 KiB\hfill D. 24 KiB\hspace{8mm}
+\newpage
+\banner{二、填空题}{每空 1 分\quad 共 12 分}
+每题两空。请按题目给出的单位作答，草稿可写在题目下方。
+\q{05}{算子融合}{2}
+向量 $X,Y$ 各含 2048 个 FP16 元素，每元素 2 B。依次执行 $T=X+Y$、$U=2T$、$Z=\mathrm{ReLU}(U)$。未融合时各核独立从 HBM 读输入、写输出一次。完全融合时中间量只在片上使用。忽略常数访问，融合前后 HBM 总读写量依次为\blank\ KiB、\blank\ KiB。
+\vfill
+\q{06}{转置视图}{2}
+连续行主序 FP32 矩阵 $A$ 形状为 $6\times 10$，$T$ 是不复制数据的转置视图。$T$ 的行步幅为\blank\ B。从 $T[2,1]$ 到 $T[5,3]$ 的地址增量为\blank\ B。
+\vfill
+\q{07}{分组查询注意力}{2}
+某 GQA 层有 24 个查询头、4 个 KV 头，各组等大，头宽 64。单请求历史长度 256，每个 K 或 V 元素占 2 B。每个 KV 头服务\blank\ 个查询头；若每步将全部历史 K、V 各读一次，单层逻辑读取量为\blank\ KiB。
+\vfill
+\q{08}{前缀缓存}{2}
+三条请求长度依次为 13、17、11。前 9 个词元完全相同，第 10 个互不相同。每块放 4 个词元，仅允许共享完整且前缀一致的块。三条请求可共用\blank\ 个完整块，合计至少占\blank\ 个物理块。
+\vfill
+\q{09}{分组量化}{2}
+有 $2^{20}$ 个权重，以 INT4 紧密存储。每 64 个权重共用一个 FP16 比例因子。无零点、对齐和其他副本。仅比例因子占\blank\ KiB，权重和比例因子合计\blank\ KiB。
+\vfill
+\q{10}{张量并行与反向通信}{2}
+标准 Transformer 层只开常规 TP。注意力和前馈网络均采用先列切、再行切的线性层组合，无序列并行。一次前向需\blank\ 次 All-Reduce。另考虑一个独立的 All-Gather：各卡均使用收集结果，求导时要把同一分片的梯度贡献求和后归还原卡，对应原语为\blank。
+\vfill
+\newpage
+\banner{三、计算与简答题}{第 11--22 题\quad 共 80 分}
+\q{11}{共享节点的正向与反向微分}{6}
+令 $a=wx,\ b=a+x,\ c=ax,\ L=bc$，其中 $x=2,\ w=3$。每条边都参与求导。
+\begin{enumerate}
+\item 计算 $a,b,c,L$ 的前向数值。\points{1}
+\item 用正向模式，取 $\dot x=1,\dot w=0$，逐节点求 $\dot L$。\points{2}
+\item 用反向模式从 $\bar L=1$ 开始，写出 $\bar a$ 的两项来源，求 $\bar x$ 和 $\bar w$。\points{3}
+\end{enumerate}
+\work{7}
+\splitq
+\q{12}{缓存行与访问顺序}{6}
+一个按行连续存放的 $4\times 8$ FP32 矩阵首地址按 16 B 对齐。全相联缓存有 4 个槽，每行 16 B，按 LRU 替换，不预取。两种扫描均从空缓存开始，每个元素恰读一次。
+\begin{enumerate}
+\item 先逐行扫完每行，再换行。另一种顺序是扫完一列再换列。分别求两种顺序的缺失次数，说明原因。\points{3}
+\item 缓存改为 3 个槽，逐列扫描的缺失次数怎样变化？说明复用前发生了什么。\points{2}
+\item 另有一个两槽空缓存，依次访问缓存行 A、B、A、C。最后一次访问时，LRU 和 FIFO 各淘汰哪一行？\points{1}
+\end{enumerate}
+\work{7}
+\newpage
+\banner{计算与简答 · 硬件与算子}{本页 12 分}
+\q{13}{从启动配置追踪到实际地址}{6}
+CUDA 网格大小为 $(3,3,1)$，每块大小为 $(16,4,1)$。线程与矩阵元素一一对应，$x$ 映射到列，$y$ 映射到行。目标矩阵有 10 行 45 列，实际每行跨度为 48 个 FP32 元素。越界线程不写入。
+\begin{enumerate}
+\item 写出 gridDim、blockDim。共启动多少个块、多少个线程？有多少个线程不写入？\points{2}
+\item 对块号 $(2,1,0)$ 中线程 $(9,3,0)$，求块内线性编号、warp 编号和 lane 编号。每个 warp 有 32 个线程。\points{2}
+\item 求该线程写入的行、列及相对矩阵首地址的字节偏移。\points{2}
+\end{enumerate}
+\work{7}
+\splitq
+\q{14}{块形状与 Roofline}{6}
+计算 $C=AB$，三矩阵均为 $32\times32$，每个元素 4 B。每个线程块负责 $i\times j$ 个输出，沿求和维每轮处理 4 个元素。输入两块与输出块同时驻留，限 128 个元素。候选 $(i,j)$ 为 $(4,8),(8,8),(8,16)$。
+\begin{enumerate}
+\item 列容量约束，排除不可行方案。\points{2}
+\item 每轮两输入块各读一次，块间不复用。旧 C 不读，新 C 只写一次。求各可行方案整次矩阵乘的总请求字节数，选流量较小者。\points{2}
+\item 对所选方案，假设这些请求全部到达 DRAM，每个乘加算 2 FLOP。计算峰值为 8 TFLOP/s，带宽 2 TB/s。求算术强度并判断瓶颈。若引入 L2，上一问的请求量能否直接视作 DRAM 流量？\points{2}
+\end{enumerate}
+\work{7}
+\newpage
+\banner{计算与简答 · 流水线与注意力}{本页 12 分}
+\q{15}{输入双缓冲的生产与消费}{6}
+依次处理四块数据。每块先搬入 3 ms，再计算 5 ms，最后搬出 2 ms。三个独立资源可并行，每个资源一次只处理一块，均按块号顺序。输入槽从搬入开始占到该块计算结束，输出另有充足空间。所有输入在 0 时刻就绪。
+\begin{enumerate}
+\item 两个输入槽交替使用。按各操作能开始的最早时刻填表。\points{3}
+\item 证明你的总耗时已达到下界。\points{1}
+\item 若只有一个输入槽，总耗时是多少？双缓冲省下多少时间？\points{2}
+\end{enumerate}
+\begin{center}\renewcommand\arraystretch{1.8}\begin{tabular}{|c|*{4}{p{25mm}|}}\hline
+区间 / ms & 块 1 & 块 2 & 块 3 & 块 4 \\\hline
+搬入 & & & & \\\hline 计算 & & & & \\\hline 搬出 & & & & \\\hline
+\end{tabular}\end{center}
+\work{2}
+\splitq
+\q{16}{同一存储顺序，两种可见关系}{6}
+按 $A,B,C,D,E,F$ 排列六个词元。行表示查询，列表示键。可见填 1，不可见填 0，允许看自己，无其他上下文。
+\begin{enumerate}
+\item 写出含加性掩码 $M$ 的缩放点积自注意力公式，给出 $M$ 在两种位置的取值。\points{2}
+\item 在下表分别画出两种掩码。左表是两篇各自采用因果掩码的独立文档 ABC 和 DEF；右表仅能看自己和祖先，两条路径为 ABC 和 ADEF，共享根 A。\points{3}
+\item 右表中，若 E 对全部可见键的注意力分数相同，且 $V_A=6,V_D=3,V_E=0$，E 行的标量输出是多少？\points{1}
+\end{enumerate}
+\newcommand{\mask}[1]{\begin{tabular}{|c|*{6}{p{4mm}|}}\hline
+\multicolumn{7}{|c|}{#1}\\\hline
+ & A & B & C & D & E & F \\\hline
+A&&&&&&\\\hline B&&&&&&\\\hline C&&&&&&\\\hline D&&&&&&\\\hline E&&&&&&\\\hline F&&&&&&\\\hline
+\end{tabular}}
+\begin{center}\renewcommand\arraystretch{1.15}\mask{独立文档}\qquad\mask{共享根的树}\end{center}\work{2}
+\newpage
+\banner{计算与简答 · 片上资源与分布式通信}{本页 16 分}
+\q{17}{FlashAttention 的片上预算}{8}
+单头密集注意力，查询长 96，键长 160，头宽 64。片上容量 32 KiB。每个查询块有 32 行，Q、K、V 各用 FP16，输出累加器用 FP32。除这四块外，统计量和全部临时量固定占 4 KiB。K、V 各单缓冲，键块长度从 16、32、64、128 中选择。
+\begin{enumerate}
+\item 列容量式，选最大的可行键块长度。\points{3}
+\item 不做因果裁剪。每个查询块要扫描多少轮？总共计算多少对块？末轮有多少个有效键？\points{2}
+\item 若只把 K 和 V 分别改为双缓冲，最多可选多少个键？\points{1}
+\item 简述 FA2 相对 FA1 的一种工作划分改进，以及 FA3 试图重叠的两类工作。\points{2}
+\end{enumerate}
+\work{7}
+\splitq
+\q{18}{四卡原语与广播路径}{8}
+四张卡各持有四个标量。以下各问都从初态独立开始，按 rank 升序分片、拼接。归约采用求和。
+\begin{center}
+\begin{tabular}{c|cccc}\toprule
+rank & 0 & 1 & 2 & 3 \\ \midrule
+初态 & $[1,3,5,7]$ & $[2,4,6,8]$ & $[1,1,2,2]$ & $[4,0,3,1]$ \\ \bottomrule
+\end{tabular}
+\end{center}
+\begin{enumerate}
+\item 执行 Reduce-Scatter 后逐卡写出结果。紧接着执行 All-Gather，等价于哪一个原语？写出最终结果。\points{3}
+\item 从初态执行 All-to-All，每卡将第 $j$ 个标量交给 rank $j$。列出各卡结果并与上问比较。\points{2}
+\item 另有八卡倍增广播，根持有 8 MiB，每轮每个已有数据的节点各把整份发给一个新节点。单次启动 2 微秒，带宽 2 MiB/微秒，各路互不争用。求全网总发送量与完成时间。\points{3}
+\end{enumerate}
+\work{5}
+\newpage
+\banner{计算与简答 · 通信和显存}{本页 16 分}
+\q{19}{为张量并行选择通信实现}{8}
+八卡执行一次求和 All-Reduce，各卡有 $N$ KiB 部分和。Ring 先归约分发再收集，每阶段 7 轮，每轮每卡发整份的 $1/8$。递归倍增每轮与一位伙伴交换整份，覆盖的贡献卡数每轮翻倍。每轮启动 2 微秒，单向有效带宽 4 KiB/微秒。收发重叠，忽略本地加法，各轮串行。
+\begin{enumerate}
+\item 写出两方案的轮数、每卡发送量和总耗时关于 $N$ 的表达式。\points{4}
+\item 分别对 $N=32$、$N=128$ 算时间并选择较快方案，解释为何会改变。\points{3}
+\item 若一层中前后相继做两次 $N=128$ 的归约，均用较快方案，每卡共发多少 KiB？\points{1}
+\end{enumerate}
+\work{8}
+\splitq
+\q{20}{显存约束下的 ZeRO 选择}{8}
+四卡数据并行。完整模型的计算权重 $P=6$ GiB，梯度 $G=6$ GiB，优化器相关状态 $O=36$ GiB（含主参数）。分片均匀。每卡留给持久状态的预算是 18 GiB。
+\begin{enumerate}
+\item 分别算 DDP、ZeRO-1、ZeRO-2、ZeRO-3 的每卡持久状态。哪些符合预算？\points{4}
+\item 对符合预算的方案，按课件简化模型计算每步每卡发送量。两者均对整份梯度做一次 Reduce-Scatter。ZeRO-2 更新后收集权重一次，ZeRO-3 在前向和反向各收集权重一次。各原语均采用环形等分算法。若只求发送最少，应选谁？\points{3}
+\item 若 ZeRO-3 前向后不释放某层完整参数，对该层反向通信和峰值显存有什么影响？\points{1}
+\end{enumerate}
+\work{7}
+\newpage
+\banner{计算与简答 · 调度与服务}{本页 12 分}
+\q{21}{画出训练流水线}{6}
+两级流水线 S0、S1，4 个微批。每次前向 F 或反向 B 用一拍，忽略通信，每级每拍只执行一个操作。写 F1、B1 等，空闲处画短横。操作结果下一拍才可用。
+\begin{enumerate}
+\item 画 GPipe，全部前向后按 4、3、2、1 逆序反传。\points{2}
+\end{enumerate}
+\schedule
+\begin{enumerate}[start=2]
+\item 画同步 1F1B。S0 先做 F1、F2，再按 B1、F3、B2、F4、B3、B4 的顺序尽早执行。S1 按微批编号依次交替执行 F 和 B。\points{2}
+\end{enumerate}
+\schedule
+\begin{enumerate}[start=3]
+\item 各求 S0 空闲时间占总时间的比例和激活峰值份数。每次 F 完成增加一份，配对 B 完成释放一份，不重算。\points{2}
+\end{enumerate}
+\work{2}
+\splitq
+\q{22}{连续批处理的首词延迟}{6}
+有两槽。A、B、C 在 $t=0$ 已按此顺序排队，D 在 $t=3$ ms 到达队尾。输出长度分别为 4、2、3、2 个词元。每轮 2 ms，轮初按队列补满，轮末每条活跃请求各返回一个词元，结束者释放槽位。首轮从 $t=0$ 开始，不另计预填充时间。
+\begin{enumerate}
+\item 写出每轮的活跃请求及返回时刻。\points{2}
+\item 写出 TTFT、TPOT 的英文全称和含义，分别计算 C 和 D 的两个指标。\points{3}
+\item 若改为固定批次 AB、CD，整批结束再开下一批，C 的 TTFT 增加多少？\points{1}
+\end{enumerate}
+\work{6}
+\end{document}

@@ -1,0 +1,42 @@
+\documentclass[UTF8,zihao=-4,fontset=fandol,a4paper]{ctexart}
+\usepackage[top=22mm,bottom=21mm,left=19mm,right=19mm,headheight=25pt,headsep=5mm,footskip=11mm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,tabularx,enumitem,fancyhdr,xcolor,tikz}
+\usepackage[unicode,hidelinks]{hyperref}
+\definecolor{ink}{HTML}{182F43}
+\definecolor{sea}{HTML}{006C68}
+\definecolor{muted}{HTML}{486073}
+\definecolor{line}{HTML}{BCCDD1}
+\definecolor{wash}{HTML}{EDF5F4}
+\ifdefined\key
+ \newcommand{\version}{参考答案与评分细则}
+\else
+ \newcommand{\version}{试题册}
+\fi
+\hypersetup{pdftitle={人工智能系统 · 期末模拟卷 · \version},pdfauthor={AI Systems Study Notes}}
+\pagestyle{fancy}\fancyhf{}
+\lhead{\small\sffamily\bfseries\color{sea}AI SYSTEMS\quad /\quad 2026 秋季学期}
+\rhead{\small\color{muted}期末模拟卷\quad /\quad \version}
+\lfoot{\small\color{muted}自主练习\quad ·\quad 非官方试卷}
+\rfoot{\sffamily\bfseries\color{sea}\thepage\quad /\quad 8}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{sea}\leaders\hrule height 0.8pt\hfill}}
+\renewcommand{\footrulewidth}{0.35pt}
+\setlength\parindent{0pt}\setlength\parskip{4pt}
+\setlist[enumerate]{itemsep=2pt,topsep=3pt,leftmargin=2.1em,label=（\arabic*）}
+\setlength\abovedisplayskip{5pt}\setlength\belowdisplayskip{5pt}
+\renewcommand\arraystretch{1.30}
+\newcommand{\banner}[2]{\pdfbookmark[1]{#1}{sheet\thepage}{\sffamily\bfseries\fontsize{17}{22}\selectfont #1}\hfill{\color{sea}\small #2}\par\vspace{2mm}}
+\newcommand{\q}[3]{\par\addvspace{3mm}{\sffamily\bfseries\large\textcolor{sea}{#1}\quad #2}\hfill{\small\color{muted}#3 分}\par\nobreak}
+\newcommand{\points}[1]{\unskip\nobreak\hfill\mbox{\color{sea}\small〔#1 分〕}}
+\newcommand{\refp}[1]{\par{\color{sea}\small\sffamily\bfseries 课件定位\quad #1}\par}
+\newcommand{\record}[1]{{\small\color{muted}妙记\quad #1}\par}
+\newcommand{\boxnote}[1]{\par\begingroup\setlength\fboxsep{8pt}\colorbox{wash}{\parbox{\dimexpr\linewidth-16pt}{#1}}\endgroup\par}
+\newcommand{\blank}{\underline{\hspace{22mm}}}
+\newcommand{\work}[1]{\par\vspace{2mm}\noindent\begin{tikzpicture}\foreach \n in {1,...,#1}{\draw[line,line width=.35pt] (0,-.79*\n) -- (17.1,-.79*\n);}\end{tikzpicture}\par}
+\newcommand{\splitq}{\par\vfill\noindent{\color{line}\rule{\linewidth}{.6pt}}\par\vspace{1mm}}
+\newcommand{\mc}[4]{\begin{enumerate}[label=\Alph*.,leftmargin=2em,itemsep=0pt]\item #1\item #2\item #3\item #4\end{enumerate}}
+\newcommand{\gridrow}[1]{#1 & & & & & & & & & & \\ \hline}
+\newcommand{\schedule}{\begin{center}\begin{tabular}{|c|*{10}{p{8mm}|}}\hline
+拍 &1&2&3&4&5&6&7&8&9&10\\\hline
+\gridrow{S0}\gridrow{S1}\end{tabular}\end{center}}
+\newcommand{\ans}[2]{\par\addvspace{3mm}{\sffamily\bfseries\large\textcolor{sea}{#1}\quad #2}\par}
+\AtBeginDocument{\color{ink}\linespread{1}\fontsize{10.7}{15.2}\selectfont\raggedbottom}

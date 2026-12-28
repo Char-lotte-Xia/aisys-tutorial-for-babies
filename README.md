@@ -8,6 +8,12 @@
 
 解压后用浏览器打开 `index.html`，可以跨讲搜索、按小节跳转。网页里的绿色自测框可展开答案。PDF 适合做批注，每页都有对应原课件的链接。仓库中的轻量下载包只含讲解、自测与原课件链接，带图离线版可按下方步骤生成。部分浏览器会忽略 PDF 页码链接，此时按讲义右上角的页码定位。
 
+## 期末模拟卷
+
+**[下载试题册 PDF](exams/mock-final.pdf)**　·　[下载独立答案册 PDF](exams/mock-final-solutions.pdf)　·　[命题依据与考点索引](exams/README.md)
+
+建议闭卷限时 120 分钟。全卷 100 分，4 道单选、6 道填空、12 道计算与简答。两册各 8 页，按页对应。答案含步骤、给分点和原 PPT 页码。题目参照两次小测和课堂答疑自拟。
+
 ## 期末复习讲义
 
 **[在线复习与分步解法](https://char-lotte-xia.github.io/aisys-tutorial-for-babies/final-review.html)**　·　[在 GitHub 直接阅读](FINAL_REVIEW.md)
