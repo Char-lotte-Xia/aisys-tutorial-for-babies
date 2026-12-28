@@ -10,7 +10,9 @@
 
 ## 期末模拟卷
 
-**[下载试题册 PDF](exams/mock-final.pdf)**　·　[下载独立答案册 PDF](exams/mock-final-solutions.pdf)　·　[命题依据与考点索引](exams/README.md)
+**B 卷 · 进阶**　[下载试题册 PDF](exams/mock-final-b.pdf)　·　[下载独立答案册 PDF](exams/mock-final-b-solutions.pdf)　·　[查看 B 卷考点](exams/B.md)
+
+**A 卷 · 基础**　**[下载试题册 PDF](exams/mock-final.pdf)**　·　[下载独立答案册 PDF](exams/mock-final-solutions.pdf)　·　[命题依据与考点索引](exams/README.md)
 
 建议闭卷限时 120 分钟。全卷 100 分，4 道单选、6 道填空、12 道计算与简答。两册各 8 页，按页对应。答案含步骤、给分点和原 PPT 页码。题目参照两次小测和课堂答疑自拟。
 

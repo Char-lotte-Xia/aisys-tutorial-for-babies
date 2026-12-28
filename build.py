@@ -187,11 +187,11 @@ for title,items in [('训练与硬件',[('更新权重',1,7),('残差求导',2,1
 out+='</aside>'
 topics=['从训练到计算图','自动微分','缓存与分块','CUDA 索引','Warp 与访存','昇腾与小测讲评','流水线与编译','注意力与 KV','分块注意力与分页','集合通信与 ZeRO','流水线与张量并行','专家并行与推理指标','量化与小测讲评','推测解码与期末答疑']
 assert set(sessions)==set(range(1,len(topics)+1))
-exam_files=('mock-final.pdf','mock-final-solutions.pdf')
+exam_files=('mock-final.pdf','mock-final-solutions.pdf','mock-final-b.pdf','mock-final-b-solutions.pdf')
 (p/'exams').mkdir(exist_ok=True)
 for filename in exam_files:
  (p/'exams'/filename).write_bytes((root/'exams'/filename).read_bytes())
-out+='<section><h2>期末模拟卷 · 120 分钟</h2><p><a href="exams/mock-final.pdf">打开试题册 PDF</a>　·　<a href="exams/mock-final-solutions.pdf">打开答案册 PDF</a></p><p>参照两次小测自拟，22 题共 100 分。两册各 8 页，按页对照解题步骤、给分点和 PPT 页码。</p></section>'
+out+='<section><h2>期末模拟卷 · 每套 120 分钟</h2><p>B 卷 · 进阶　<a href="exams/mock-final-b.pdf">打开试题册 PDF</a>　·　<a href="exams/mock-final-b-solutions.pdf">打开答案册 PDF</a></p><p>A 卷 · 基础　<a href="exams/mock-final.pdf">打开试题册 PDF</a>　·　<a href="exams/mock-final-solutions.pdf">打开答案册 PDF</a></p><p>参照两次小测自拟，每套 22 题共 100 分。两册各 8 页，按页对照解题步骤、给分点和 PPT 页码。</p></section>'
 out+='<section><h2><a href="final-review.html">期末复习讲义 · 按 Lecture 查考点</a></h2><p>按会考、可能考、不考筛选，附 PPT 页码、妙记时间戳和 26 道例题。先做题，再展开解法。</p></section>'
 out+='<section id="replays"><h2>按上课顺序复习</h2><p>同一次课可能跨几份 PPT。展开后点击主题，直接跳到对应页的课堂讲解。时间从当次合并回放开头算起。</p>'
 for lesson,topic in enumerate(topics,1):

@@ -1,5 +1,9 @@
 # 人工智能系统 · 期末模拟卷
 
+**B 卷**　[试题册](mock-final-b.pdf)　·　[参考答案与评分细则](mock-final-b-solutions.pdf)　·　[考点与组卷说明](B.md)
+
+## A 卷
+
 **[试题册](mock-final.pdf)**　·　[参考答案与评分细则](mock-final-solutions.pdf)　·　[按 Lecture 回看妙记与 PPT](../FINAL_REVIEW.md)
 
 按 A4 原尺寸打印试题册。建议单选用 8 分钟，填空用 12 分钟，计算与简答用 90 分钟，最后 10 分钟检查单位、方向和边界。两册的同一页对应同一组题。
