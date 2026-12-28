@@ -68,7 +68,13 @@ def render(number,filename,title0,digest):
  opts=''
  for n,s in enumerate(data,1):
   title,*ps,qa=s.splitlines();q,a=qa[1:].split('|');q,a=html.escape(q),html.escape(a);g=[v for i,v in groups if n>=i][-1]
-  body=''.join('<p>'+html.escape(p)+'</p>' for p in ps)
+  body=''
+  for paragraph in ps:
+   safe=html.escape(paragraph)
+   if paragraph.startswith(('课堂重点　','复习提示　','范围提醒　')):
+    body+=f'<p style="background-color:#fff2c8;color:#674006;padding:6pt 8pt;border-left:3pt solid #ca8500">{safe}</p>'
+   else:
+    body+=f'<p>{safe}</p>'
   opts+=f'<option value="p{n}">{n:02}　{html.escape(title)}</option>'
   if src or reuse:
    if reuse:
