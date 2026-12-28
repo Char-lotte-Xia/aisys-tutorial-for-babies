@@ -10,3 +10,5 @@
 10-model-parallelism-1.pdf 模型并行一 2e706b857f9c386e0d8014437adb17eb42978f00cea9e94f612db9f7af9a0413
 11-model-parallelism-2.pdf 模型并行二 eea2ace9217a2f7de940a0de6a69dd8c2326464ae5361d66cccb65de4c00c0fb
 12-llm-serving-1.pdf 大模型推理服务一 2c321e953cefc16e7f043db676314b686256d8b76997ad4b1cd6ef78e4993b86
+13-llm-serving-2.pdf 大模型推理服务二 c2aa8acd19efd97eb101b6c4b03268eb2f29935da9cc34e5ecc45a2fddb1e0b4
+14-post-training.pdf 大模型强化学习后训练 fc6647a30f8150aff7dc4f8251e8bb960ab345ce1e984c1e263257c0226ecd2b
