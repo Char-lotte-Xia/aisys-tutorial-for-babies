@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Render the twelve reading guides and validate the resulting archive."""
+"""Render the reading guides and validate the resulting archive."""
 import argparse, base64, hashlib, html, json, re, unicodedata, zipfile
 from pathlib import Path
 from urllib.request import urlopen
@@ -13,7 +13,7 @@ mode.add_argument('--slides',action='store_true',help='Include locally rendered 
 parser.add_argument('--reuse',type=Path,help='Previous site slides directory, keyed by the source manifest')
 parser.add_argument('--cache',type=Path,default=root/'cache')
 parser.add_argument('--output',type=Path,default=root/'dist')
-parser.add_argument('--only',nargs='+',type=int,choices=range(1,13))
+parser.add_argument('--only',nargs='+',type=int,choices=range(1,15))
 args=parser.parse_args()
 path=args.output/'人工智能系统精读'
 path.mkdir(parents=True,exist_ok=True)
@@ -121,7 +121,7 @@ for number,book in enumerate(sources,1):
 
 # Produce the cross-book index after checking each PDF and HTML file.
 p=path
-intro=['从预测值 2 和目标 6 出发，跟着一次训练认识整个系统。','沿两条路径求出同一个输入的梯度，再手算注意力反向传播。','画出两块缓冲区的时间线，推导分块矩阵乘怎样复用数据。','从一个线程的地址算到四个输出格，再把八个数并行加成 25。','对照 DMA 和 ALU 的分工，理解昇腾的搬运、计算与同步。','从矩阵乘加出发，追踪编译器怎样合并循环、减少临时数组。','从一次加权平均推到长文本分块，分清历史要存多少和每步读多少。','跟踪一块注意力分数的去向，再用物理块号复原一段文字。','让四个进程合作求出 1111，比较整段转发、环与树的成本。','跟着两张卡看十六层网络，逐页数显存和流水线空闲时间。','同一对数字应该拼接还是相加？从矩阵分块推到专家路由。','从一次请求入队到生成结束，算首词延迟与缓存交接成本。']
+intro=['从预测值 2 和目标 6 出发，跟着一次训练认识整个系统。','沿两条路径求出同一个输入的梯度，再手算注意力反向传播。','画出两块缓冲区的时间线，推导分块矩阵乘怎样复用数据。','从一个线程的地址算到四个输出格，再把八个数并行加成 25。','对照 DMA 和 ALU 的分工，理解昇腾的搬运、计算与同步。','从矩阵乘加出发，追踪编译器怎样合并循环、减少临时数组。','从一次加权平均推到长文本分块，分清历史要存多少和每步读多少。','跟踪一块注意力分数的去向，再用物理块号复原一段文字。','让四个进程合作求出 1111，比较整段转发、环与树的成本。','跟着两张卡看十六层网络，逐页数显存和流水线空闲时间。','同一对数字应该拼接还是相加？从矩阵分块推到专家路由。','从一次请求入队到生成结束，算首词延迟与缓存交接成本。','手算 INT4 存储量，沿候选树验证下一词，再为动态批次选择 CUDA 图。','从四份代码补丁算出 GRPO 优势，再追踪一次训练的排队、更新和发布。']
 out='''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>人工智能系统 · 逐页精读</title><style>
 *{box-sizing:border-box}body{background:#f6f6f1;color:#183448;font:17px/1.7 system-ui,"PingFang SC",sans-serif;margin:0}main{max-width:940px;margin:auto;padding:5vh 5% 15vh}h1{font-size:clamp(30px,5vw,46px);line-height:1.2;letter-spacing:-1px}small,b,a{color:#067268}
 input{width:100%;font:inherit;border:1px solid #78928d;border-radius:8px;padding:12px 16px}a{text-underline-offset:4px}
@@ -131,12 +131,12 @@ details a{display:inline-block;margin-right:18px}
 nav{display:flex;flex-wrap:wrap;gap:1em;align-items:center}nav a:first-child{background:#143146;color:white;padding:4px 14px;border-radius:5px;text-decoration:none}</style>
 <main><small>上海创智学院　 /　 Siyuan Feng　 /　 2026</small>
 <h1>人工智能系统 · 逐页精读</h1>
-<p>第 01–12 讲　·　784 页逐页讲解　·　784 道自测</p>
+<p>第 01–14 讲　·　950 页逐页讲解　·　950 道自测</p>
 <input type="search" placeholder="跨讲搜索，例如 分块、Softmax、All-Reduce、ZeRO" aria-label="搜索各讲中文讲解、练习和例题" id="search">
 <div id="results"></div><div id="home">
 <aside><b>从一个例子开始</b><p>先在原课件上找出输入和输出，试着口述中间一步。遇到公式，把例子里的数字代进去，再展开自测。下列四条路线可以跨讲对照。</p>'''
 files={i:f'{i:02}-{book[1]}-逐页伴读.html' for i,book in enumerate(sources,1)}
-for title,items in [('训练与硬件',[('更新权重',1,7),('残差求导',2,17),('双缓冲',3,24),('DMA 与计算',5,6)]),('分块矩阵乘',[('定理与证明',3,30),('四格手算',4,107),('昇腾矩阵乘',5,24),('编译循环',6,20),('地址与分块',6,44),('列切与行切',11,3),('激活顺序',11,6)]),('注意力',[('手算权重',7,11),('合并证明',7,24),('局部重算',8,12),('跨卡合并',11,23)]),('多卡与推理',[('归约分发',9,23),('显存预算',10,95),('专家路由',11,40),('服务调度',12,15)])]:
+for title,items in [('训练与硬件',[('更新权重',1,7),('残差求导',2,17),('双缓冲',3,24),('DMA 与计算',5,6)]),('分块矩阵乘',[('定理与证明',3,30),('四格手算',4,107),('昇腾矩阵乘',5,24),('编译循环',6,20),('地址与分块',6,44),('列切与行切',11,3),('激活顺序',11,6)]),('注意力',[('手算权重',7,11),('合并证明',7,24),('局部重算',8,12),('跨卡合并',11,23)]),('多卡与推理',[('归约分发',9,23),('显存预算',10,95),('专家路由',11,40),('服务调度',12,15),('推测解码',13,35),('组内优势',14,8),('异步训练',14,42)])]:
  out+='<div>'+title+'　'+' → '.join(f'<a href="{files[i]}#p{j}">{t}</a>' for t,i,j in items)+'</div>'
 out+='</aside>'
 data=[];count=0
@@ -173,17 +173,17 @@ for i,h in files.items():
  assert j==len(d)
  print(i,j)
  out+=f'<section><small>第 {i:02} 讲　 /　{j} 页</small><h2><a href="{h}">{h.split("-")[1]}</a></h2><p>{intro[i-1]}</p><nav><a href="{h}">开始伴读</a><a href="{pdf.name}">PDF 讲义</a><a href="https://syfeng.net/assets/teaching/system-for-ai/2026/{filename}">原课件</a></nav><details><summary>按小节跳转</summary>{"".join(a)}</details></section>'
-assert len(data)==784
+assert len(data)==950
 out+='''<p>原课件见 <a href="https://syfeng.net/pages/teaching.html">课程主页</a>。讲解与自测为补充学习材料。硬件、模型及代码版本按课件解读，示例代码没有在目标硬件上实测。</p></div></main><script>const db='''+json.dumps(data,ensure_ascii=False).replace('<','\\u003c')+''';const s=document.querySelector('#search'),r=document.querySelector('#results'),home=document.querySelector('#home');function find(){let v=s.value.trim().toLowerCase();r.replaceChildren();home.hidden=!!v;if(!v)return;let rows=db.filter(x=>v.split(/\\s+/).every(k=>x[2].includes(k)));r.textContent='匹配 '+rows.length+' 页';for(let [name,link] of rows){let a=document.createElement('a');a.textContent=name;a.href=link;r.append(a)}}s.oninput=find;window.onpageshow=find;</script></html>'''
 (p/'index.html').write_text(out)
 if args.web:
  print('Validated',len(data),'illustrated pages')
  raise SystemExit(0)
-zpath=p.parent/'人工智能系统01-12精读.zip'
+zpath=p.parent/'人工智能系统01-14精读.zip'
 with zipfile.ZipFile(zpath,'w',zipfile.ZIP_DEFLATED,compresslevel=3) as z:
  for f in sorted(p.iterdir()):
   if f.name=='index.html' or f.name in files.values() or f.name.replace('逐页讲义.pdf','逐页伴读.html') in files.values():
    z.write(f,p.name+'/'+f.name)
 with zipfile.ZipFile(zpath) as z:
- assert len(z.namelist())==25 and z.testzip() is None
+ assert len(z.namelist())==2*len(files)+1 and z.testzip() is None
 print('Validated',len(data),'pages,',count,'characters,',zpath.stat().st_size,'archive bytes')
