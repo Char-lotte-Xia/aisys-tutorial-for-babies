@@ -31,6 +31,20 @@ base_url='https://syfeng.net/assets/teaching/system-for-ai/2026/'
 def lines(i):
  return (root/'notes'/f'{i:02}.txt').read_text(encoding='utf-8').splitlines()
 
+# Slide numbers and recording numbers diverge from the second CUDA session.
+classroom={}
+sessions={}
+for row in (root/'notes/classroom.txt').read_text().splitlines():
+ if not row.strip() or row.startswith('#'): continue
+ book,page,lesson,stamp,kind,topic,explanation=row.split('|')
+ key=int(book),int(page)
+ assert re.fullmatch(r'[0-2]\d:[0-5]\d:[0-5]\d',stamp) and 1<=int(lesson)<=14
+ assert kind in ('课堂讲解','课堂问答','考试提示','范围提醒','课堂重点')
+ label=f'{kind} · 第{int(lesson)}次课 {stamp} · {topic}'
+ entries=classroom.setdefault(key,[])
+ entries.append((label,explanation))
+ sessions.setdefault(int(lesson),[]).append((stamp,kind,topic,*key,len(entries)))
+
 def render(number,filename,title0,digest):
  name=f'{number:02}-'+title0
  url=base_url+filename
@@ -75,6 +89,11 @@ def render(number,filename,title0,digest):
     body+=f'<p style="background-color:#fff2c8;color:#674006;padding:6pt 8pt;border-left:3pt solid #ca8500">{safe}</p>'
    else:
     body+=f'<p>{safe}</p>'
+  extra=classroom.get((number,n),[])
+  panel=''
+  for slot,(label,explanation) in enumerate(extra,1):
+   color='#943910' if label.startswith(('考试提示','范围提醒')) else '#115976'
+   panel+=f'<details id="p{n}-note{slot}" class="lecture" style="scroll-margin-top:100px;border-left:4px solid {color};background:#f6f8fa;color:{color};padding:12px 16px;margin:14px 0"><summary>{html.escape(label)}</summary><p style="color:#183448">{html.escape(explanation)}</p></details>'
   opts+=f'<option value="p{n}">{n:02}　{html.escape(title)}</option>'
   if src or reuse:
    if reuse:
@@ -90,11 +109,13 @@ def render(number,filename,title0,digest):
   else:
    visual=f'<a href="{url}#page={n}" target="_blank" rel="noopener">对照原课件第 {n} 页 ↗</a>'
   nxt=f'<a href="#p{n+1}">下一页 →</a>' if n<len(data) else '<a href="#top">回到开头</a>'
-  out+=f'''<article id="p{n}"><small>第 {n:02} / {len(data)} 页　 ·　{g[6:]}</small><h2>{html.escape(title)}</h2>{visual}{body}<details><summary>自测　{q}</summary>{a}</details><footer><a href="{url}#page={n}">对照原文 ↗</a>{nxt}</footer></article>'''
-  p=pdf.new_page(width=595,height=842 if src or reuse else 610)
+  out+=f'''<article id="p{n}"><small>第 {n:02} / {len(data)} 页　 ·　{g[6:]}</small><h2>{html.escape(title)}</h2>{visual}{body}{panel}<details><summary>自测　{q}</summary>{a}</details><footer><a href="{url}#page={n}">对照原文 ↗</a>{nxt}</footer></article>'''
+  heights=[48+20*((len(msg)+38)//39) for _,msg in extra]
+  p=pdf.new_page(width=595,height=(842 if src or reuse else 610)+sum(heights))
   def box(rect,msg,size,color='#183448',lh=1.5):
    res=p.insert_htmlbox(fitz.Rect(*rect),'<div lang="zh-Hans">'+msg+'</div>',css=f'*{{margin:0;padding:0;font-family:sans-serif;font-size:{size}pt;line-height:{lh};color:{color}}} p{{margin-bottom:7pt}}')
    if res[1]<.99:print(n,size,round(res[1],2))
+   return res[0]
   box((34,18,520,41),f'人工智能系统　 /　 {name}零基础伴读　　 ·　　 '+g[6:],10,'#08756d')
   box((517,18,590,42),f'{n:02} / {len(data)}',10)
   box((34,40,569,82),html.escape(title),18)
@@ -107,13 +128,28 @@ def render(number,filename,title0,digest):
    rect=fitz.Rect(35,80,560,115)
    box((45,86,550,113),f'点击对照原课件第 {n} 页  /  {Path(filename).stem}',11,'#08756d')
   p.draw_rect(rect,color=(.81,.86,.87),width=.6)
-  box((35,392 if src or reuse else 136,560,718 if src or reuse else 475),body,14 if number!=5 else 12.4,lh=1.61)
-  shift=0 if src or reuse else 240
+  spare=box((35,392 if src or reuse else 136,560,718 if src or reuse else 475),body,14 if number!=5 else 12.4,lh=1.61)
+  # Use the unused body space before increasing the PDF page height.
+  reclaim=min(sum(heights),max(0,int(spare)-8))
+  shift=(0 if src or reuse else 240)+reclaim
+  for (label,msg),height in zip(extra,heights):
+   y=720-shift
+   p.draw_rect((35,y,560,y+height-6),fill=(.95,.97,.98),color=None)
+   color='#943910' if label.startswith(('考试提示','范围提醒')) else '#115976'
+   box((46,y+6,550,y+28),html.escape(label),11.5,color)
+   box((46,y+28,550,y+height-7),html.escape(msg),12,lh=1.46)
+   shift-=height
   p.draw_rect((35,724-shift,560,807-shift),fill=(.9,.96,.94),color=None)
   box((46,731-shift,550,801-shift),'自测　'+q+'<br>解答　'+a,11.2,'#07564e')
   box((35,814-shift,561,838-shift),f'原课件　Siyuan Feng  /  Shanghai Innovation Institute　　　·　　　{Path(filename).stem}　 /　 {n:02}',8.6,'#496276')
+  if reclaim:
+   p.set_cropbox(fitz.Rect(0,0,595,p.rect.height-reclaim))
   p.insert_link({'kind':fitz.LINK_URI,'from':rect,'uri':url+'#page='+str(n)})
- (path/(name+'-逐页伴读.html')).write_text(out.replace('OPTIONS',opts)+'''</main><script>function sync(){document.querySelector("select").value=location.hash.slice(1)||"top"}onhashchange=sync;sync()</script></html>''')
+ (path/(name+'-逐页伴读.html')).write_text(out.replace('OPTIONS',opts)+'''</main><script>function sync(){
+ const id=location.hash.slice(1), target=document.getElementById(id);
+ document.querySelector("select").value=id.split("-")[0]||"top";
+ if(target && target.matches("details.lecture")){target.open=true;target.scrollIntoView()}
+}onhashchange=sync;sync()</script></html>''')
  pdf.set_toc([[1,f'{n:02}  '+s.splitlines()[0],n] for n,s in enumerate(data,1)])
  pdf.save(path/(name+'-逐页讲义.pdf'),garbage=4,deflate=True)
  print('Rendered',name,len(data),flush=True)
@@ -138,6 +174,7 @@ nav{display:flex;flex-wrap:wrap;gap:1em;align-items:center}nav a:first-child{bac
 <main><small>上海创智学院　 /　 Siyuan Feng　 /　 2026</small>
 <h1>人工智能系统 · 逐页精读</h1>
 <p>第 01–14 讲　·　950 页逐页讲解　·　950 道自测</p>
+<p>搜索「考试提示」「范围提醒」或「第1次课」定位课堂补充。点击带时间的标题展开，时间对应合并回放中的段落起点。课堂内容由自动转写整理，算例含补充说明，考试安排以最新通知为准。</p>
 <input type="search" placeholder="跨讲搜索，例如 分块、Softmax、All-Reduce、ZeRO" aria-label="搜索各讲中文讲解、练习和例题" id="search">
 <div id="results"></div><div id="home">
 <aside><b>从一个例子开始</b><p>先在原课件上找出输入和输出，试着口述中间一步。遇到公式，把例子里的数字代进去，再展开自测。下列四条路线可以跨讲对照。</p>'''
@@ -145,6 +182,17 @@ files={i:f'{i:02}-{book[1]}-逐页伴读.html' for i,book in enumerate(sources,1
 for title,items in [('训练与硬件',[('更新权重',1,7),('残差求导',2,17),('双缓冲',3,24),('DMA 与计算',5,6)]),('分块矩阵乘',[('定理与证明',3,30),('四格手算',4,107),('昇腾矩阵乘',5,24),('编译循环',6,20),('地址与分块',6,44),('列切与行切',11,3),('激活顺序',11,6)]),('注意力',[('手算权重',7,11),('合并证明',7,24),('局部重算',8,12),('跨卡合并',11,23)]),('多卡与推理',[('归约分发',9,23),('显存预算',10,95),('专家路由',11,40),('服务调度',12,15),('推测解码',13,35),('组内优势',14,8),('异步训练',14,42)])]:
  out+='<div>'+title+'　'+' → '.join(f'<a href="{files[i]}#p{j}">{t}</a>' for t,i,j in items)+'</div>'
 out+='</aside>'
+topics=['从训练到计算图','自动微分','缓存与分块','CUDA 索引','Warp 与访存','昇腾与小测讲评','流水线与编译','注意力与 KV','分块注意力与分页','集合通信与 ZeRO','流水线与张量并行','专家并行与推理指标','量化与小测讲评','推测解码与期末答疑']
+assert set(sessions)==set(range(1,len(topics)+1))
+out+='<section id="replays"><h2>按上课顺序复习</h2><p>同一次课可能跨几份 PPT。展开后点击主题，直接跳到对应页的课堂讲解。时间从当次合并回放开头算起。</p>'
+for lesson,topic in enumerate(topics,1):
+ entries=sorted(sessions[lesson])
+ out+=f'<details style="margin:8px 0"><summary>第{lesson}次课　{topic} · {len(entries)} 条</summary>'
+ for stamp,kind,title,book,page,slot in entries:
+  color='#943910' if kind in ('考试提示','范围提醒') else '#115976'
+  out+=f'<a style="display:block;padding:5px 0;color:{color}" href="{files[book]}#p{page}-note{slot}">{stamp}　{kind}　{html.escape(title)}　·　{book:02} P{page}</a>'
+ out+='</details>'
+out+='</section>'
 data=[];count=0
 for i,h in files.items():
  filename=sources[i-1][0]
@@ -175,11 +223,17 @@ for i,h in files.items():
   for x in [t,b,q,r]:
    assert norm(x) in page_text, (i,j,x[:20])
 
+  for slot,(label,msg) in enumerate(classroom.get((i,j),[]),1):
+   assert H.count(f'id="p{j}-note{slot}"')==1
+   assert all(html.escape(part) in H and norm(part) in page_text for part in (label,msg)),(i,j,label)
+   line+=' '+label+' '+msg
+   count+=len(label)+len(msg)
   data.append([f'{i:02} · P{j}　{t}',f'{h}#p{j}',(line+' '+(src[j-1].get_text() if src else '')).lower()])
  assert j==len(d)
  print(i,j)
  out+=f'<section><small>第 {i:02} 讲　 /　{j} 页</small><h2><a href="{h}">{h.split("-")[1]}</a></h2><p>{intro[i-1]}</p><nav><a href="{h}">开始伴读</a><a href="{pdf.name}">PDF 讲义</a><a href="https://syfeng.net/assets/teaching/system-for-ai/2026/{filename}">原课件</a></nav><details><summary>按小节跳转</summary>{"".join(a)}</details></section>'
 assert len(data)==950
+assert set(classroom).issubset({(i,j) for i in files for j in range(1,1+sum(not l.startswith('@') for l in lines(i)))})
 out+='''<p>原课件见 <a href="https://syfeng.net/pages/teaching.html">课程主页</a>。讲解与自测为补充学习材料。硬件、模型及代码版本按课件解读，示例代码没有在目标硬件上实测。</p></div></main><script>const db='''+json.dumps(data,ensure_ascii=False).replace('<','\\u003c')+''';const s=document.querySelector('#search'),r=document.querySelector('#results'),home=document.querySelector('#home');function find(){let v=s.value.trim().toLowerCase();r.replaceChildren();home.hidden=!!v;if(!v)return;let rows=db.filter(x=>v.split(/\\s+/).every(k=>x[2].includes(k)));r.textContent='匹配 '+rows.length+' 页';for(let [name,link] of rows){let a=document.createElement('a');a.textContent=name;a.href=link;r.append(a)}}s.oninput=find;window.onpageshow=find;</script></html>'''
 (p/'index.html').write_text(out)
 if args.web:

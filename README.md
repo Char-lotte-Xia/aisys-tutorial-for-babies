@@ -10,13 +10,23 @@
 
 ## 按课堂提示复习
 
-在全册搜索「课堂重点」「复习提示」或「范围提醒」，可以找到 36 处黄色批注。日期对应上课当天，页码对应课件。例如，12 月 24 日讲的树形验证在课件 13 的 P45。课件 14 的强化学习后训练暂未匹配到对应回放。
+[按 14 次上课顺序浏览](https://char-lotte-xia.github.io/aisys-tutorial-for-babies/#replays) · [查看批注源稿](notes/classroom.txt)
 
-- **课堂重点**提炼授课主线。第一讲参考 9 月 17 日的飞书智能纪要，时分秒指合并回放的章节起点。例如 01 P8 的张量属性可从 01:39:57 回看。
-- **复习提示**把知识点改写成可手算、可画图的练习。例题数字为辅助说明，不能据此预测原题。
-- **范围提醒**只针对具体问题。「分段」时间从对应小段开头起算。课堂略讲的内容仍可能需要掌握，考试范围以老师最新通知为准。
+从 9 月 17 日到 12 月 24 日的飞书妙记中整理出 **171 条带时间的笔记，分布在 157 页课件上**。在首页展开一次课，点击主题即可跳到对应 PPT 页并展开讲解。也可以在全册搜索「考试提示」「范围提醒」或「第1次课」。PDF 直接显示补充内容。
 
-感谢 [8august8/sii-course 的逐讲复习要点](https://github.com/8august8/sii-course/blob/main/courses/ai-systems/review-notes.md)和[课堂考试范围整理](https://github.com/8august8/sii-course/blob/main/courses/ai-systems/exam-scope.md)。后续课次主要依据这两份资料与课件对照整理，未逐条核听原录音。批注均为学习笔记，不是逐字引文。
+- **40 条考试提示、14 条范围提醒**区分小测讲评、老师设想的题型和后来补充的范围。提到可能出题不等于确定会考，考试安排以课程最新通知为准。
+- **课堂重点、讲解与问答**按课堂思路重述。部分例子为便于手算重新设数，自动转写中的术语按课件校正，未逐句核听音频。
+- **时间戳**从每次合并回放开头起算，标记相关发言段的起点。第一讲有一段重复录音，重复内容合并整理。早期黄色批注保留了部分简短算例，蓝色和橙色标题可展开详细讲解。
+- **上课次序和课件编号不同**。例如第 4、5 次课都涉及 CUDA，第 14 次课的树形验证对应课件 13 P45。课件 14 是强化学习后训练，当前 14 次回放未覆盖，保留原讲解和自测。
+
+| 想复习的问题 | 直接跳转 |
+| --- | --- |
+| 为什么参数从 1 更新成 1.8 后，损失变为 2.88？ | [01 P7 · 手算一次训练](https://char-lotte-xia.github.io/aisys-tutorial-for-babies/01-机器学习系统入门-逐页伴读.html#p7-note2) |
+| 正向、反向算出相同结果，为什么还可能失分？ | [02 P14 · 看清题目要求](https://char-lotte-xia.github.io/aisys-tutorial-for-babies/02-自动微分-逐页伴读.html#p14-note1) |
+| FlashAttention 哪些要会，哪些不用手算？ | [08 P6 · 最后一次课的澄清](https://char-lotte-xia.github.io/aisys-tutorial-for-babies/08-注意力优化-逐页伴读.html#p6-note1) |
+| 通信选型和给定参数算耗时有何区别？ | [09 P49 · 两次课对照](https://char-lotte-xia.github.io/aisys-tutorial-for-babies/09-集合通信-逐页伴读.html#p49-note2) |
+
+带时间的笔记按飞书课堂文字记录和对应课件整理，不含院内回放链接及逐字稿。早期批注也参考了 [8august8/sii-course 的逐讲复习要点](https://github.com/8august8/sii-course/blob/main/courses/ai-systems/review-notes.md)和[考试范围整理](https://github.com/8august8/sii-course/blob/main/courses/ai-systems/exam-scope.md)。
 
 ## 先试一条学习路线
 
@@ -62,6 +72,7 @@ python3 build.py --slides --output offline
 
 每次推送到 `main` 时，GitHub Actions 会从源稿和原课件重建带图网站，校验通过后更新 `gh-pages` 并核对线上版本。若 `sources.txt` 未变，工作流复用已发布的逐页图片。课件版本变化时会按校验值重新下载并渲染。在本地运行 `python3 build.py --web --output offline/site` 可以预览同款网站。请在 `main` 修改源稿，发布分支由工作流维护。仓库里的离线下载包仍按下面的步骤生成并提交。
 
+- `notes/classroom.txt` 每行一条课堂补充，依次填写 `课件号|页码|授课次序|时:分:秒|类型|标题|讲解`。同页可有多条。
 - `notes/01.txt` 到 `notes/14.txt` 是讲解源稿。以 `@` 开头的行划分小节，其他每行对应一页，格式为 `标题|第一段/第二段|自测题|答案`。正文中用全角斜线或除号表示普通斜线或除法。
 - 运行 `python3 build.py` 生成轻量下载版到 `dist/`，包含总目录、14 份 HTML、14 份 PDF 及压缩包。已有完整输出时，可用 `python3 build.py --only 3 4` 只重排指定讲次并重建全册索引和压缩包。
 - 脚本检查书签、页码链接、讲解和自测内容，并校验 ZIP。提交源稿与公开版产物时，请保留 `cache/` 和 `offline/` 的忽略规则。
