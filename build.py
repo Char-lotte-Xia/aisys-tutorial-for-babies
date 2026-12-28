@@ -4,6 +4,7 @@ import argparse, base64, hashlib, html, json, re, unicodedata, zipfile
 from pathlib import Path
 from urllib.request import urlopen
 import fitz
+from review import render_review
 
 root=Path(__file__).resolve().parent
 parser=argparse.ArgumentParser()
@@ -13,7 +14,9 @@ mode.add_argument('--slides',action='store_true',help='Include locally rendered 
 parser.add_argument('--reuse',type=Path,help='Previous site slides directory, keyed by the source manifest')
 parser.add_argument('--cache',type=Path,default=root/'cache')
 parser.add_argument('--output',type=Path,default=root/'dist')
-parser.add_argument('--only',nargs='+',type=int,choices=range(1,15))
+scope=parser.add_mutually_exclusive_group()
+scope.add_argument('--index-only',action='store_true',help='Reuse rendered books and refresh the index, review and bundle')
+scope.add_argument('--only',nargs='+',type=int,choices=range(1,15))
 args=parser.parse_args()
 path=args.output/'人工智能系统精读'
 path.mkdir(parents=True,exist_ok=True)
@@ -156,7 +159,7 @@ def render(number,filename,title0,digest):
 
 # Build every book by default. A partial rebuild still checks the whole set.
 for number,book in enumerate(sources,1):
- if args.only and number not in args.only:
+ if args.index_only or (args.only and number not in args.only):
   continue
  render(number,*book)
 
@@ -184,6 +187,7 @@ for title,items in [('训练与硬件',[('更新权重',1,7),('残差求导',2,1
 out+='</aside>'
 topics=['从训练到计算图','自动微分','缓存与分块','CUDA 索引','Warp 与访存','昇腾与小测讲评','流水线与编译','注意力与 KV','分块注意力与分页','集合通信与 ZeRO','流水线与张量并行','专家并行与推理指标','量化与小测讲评','推测解码与期末答疑']
 assert set(sessions)==set(range(1,len(topics)+1))
+out+='<section><h2><a href="final-review.html">期末复习讲义 · 按 Lecture 查考点</a></h2><p>按会考、可能考、不考筛选，附 PPT 页码、妙记时间戳和 26 道例题。先做题，再展开解法。</p></section>'
 out+='<section id="replays"><h2>按上课顺序复习</h2><p>同一次课可能跨几份 PPT。展开后点击主题，直接跳到对应页的课堂讲解。时间从当次合并回放开头算起。</p>'
 for lesson,topic in enumerate(topics,1):
  entries=sorted(sessions[lesson])
@@ -236,14 +240,17 @@ assert len(data)==950
 assert set(classroom).issubset({(i,j) for i in files for j in range(1,1+sum(not l.startswith('@') for l in lines(i)))})
 out+='''<p>原课件见 <a href="https://syfeng.net/pages/teaching.html">课程主页</a>。讲解与自测为补充学习材料。硬件、模型及代码版本按课件解读，示例代码没有在目标硬件上实测。</p></div></main><script>const db='''+json.dumps(data,ensure_ascii=False).replace('<','\\u003c')+''';const s=document.querySelector('#search'),r=document.querySelector('#results'),home=document.querySelector('#home');function find(){let v=s.value.trim().toLowerCase();r.replaceChildren();home.hidden=!!v;if(!v)return;let rows=db.filter(x=>v.split(/\\s+/).every(k=>x[2].includes(k)));r.textContent='匹配 '+rows.length+' 页';for(let [name,link] of rows){let a=document.createElement('a');a.textContent=name;a.href=link;r.append(a)}}s.oninput=find;window.onpageshow=find;</script></html>'''
 (p/'index.html').write_text(out)
+review=render_review((root/'FINAL_REVIEW.md').read_text(encoding='utf-8'))
+assert review.count('<details>')==review.count('</details>')==26
+(p/'final-review.html').write_text(review,encoding='utf-8')
 if args.web:
  print('Validated',len(data),'illustrated pages')
  raise SystemExit(0)
 zpath=p.parent/'人工智能系统01-14精读.zip'
 with zipfile.ZipFile(zpath,'w',zipfile.ZIP_DEFLATED,compresslevel=3) as z:
  for f in sorted(p.iterdir()):
-  if f.name=='index.html' or f.name in files.values() or f.name.replace('逐页讲义.pdf','逐页伴读.html') in files.values():
+  if f.name in ('index.html','final-review.html') or f.name in files.values() or f.name.replace('逐页讲义.pdf','逐页伴读.html') in files.values():
    z.write(f,p.name+'/'+f.name)
 with zipfile.ZipFile(zpath) as z:
- assert len(z.namelist())==2*len(files)+1 and z.testzip() is None
+ assert len(z.namelist())==2*len(files)+2 and z.testzip() is None
 print('Validated',len(data),'pages,',count,'characters,',zpath.stat().st_size,'archive bytes')

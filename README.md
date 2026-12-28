@@ -8,6 +8,12 @@
 
 解压后用浏览器打开 `index.html`，可以跨讲搜索、按小节跳转。网页里的绿色自测框可展开答案。PDF 适合做批注，每页都有对应原课件的链接。仓库中的轻量下载包只含讲解、自测与原课件链接，带图离线版可按下方步骤生成。部分浏览器会忽略 PDF 页码链接，此时按讲义右上角的页码定位。
 
+## 期末复习讲义
+
+**[在线复习与分步解法](https://char-lotte-xia.github.io/aisys-tutorial-for-babies/final-review.html)**　·　[在 GitHub 直接阅读](FINAL_REVIEW.md)
+
+按 Lecture 01–14 对照 PPT 页码与妙记时间戳。可筛选会考、可能考和不考，另列小测练习与资料缺口。26 道例题附推导、单位和验算。网页可折叠解法，打印时自动展开。Lecture 14 暂无授课转写。
+
 ## 按课堂提示复习
 
 [按 14 次上课顺序浏览](https://char-lotte-xia.github.io/aisys-tutorial-for-babies/#replays) · [查看批注源稿](notes/classroom.txt)
@@ -69,6 +75,8 @@ python3 build.py --slides --output offline
 打开 `offline/人工智能系统精读/index.html`，或使用同目录上一级的 ZIP。脚本会比对课件 SHA-256，若上游文件更新，先核对页数和内容是否变化，再调整笔记与校验值。
 
 ## 后续修订
+
+修改 `FINAL_REVIEW.md` 后，若 `dist/` 中已有完整讲义，可运行 `python3 build.py --index-only` 更新复习页、目录和离线包。复习页按三级标题中的标签筛选，以加粗的「例 01」等编号划分解法。
 
 每次推送到 `main` 时，GitHub Actions 会从源稿和原课件重建带图网站，校验通过后更新 `gh-pages` 并核对线上版本。若 `sources.txt` 未变，工作流复用已发布的逐页图片。课件版本变化时会按校验值重新下载并渲染。在本地运行 `python3 build.py --web --output offline/site` 可以预览同款网站。请在 `main` 修改源稿，发布分支由工作流维护。仓库里的离线下载包仍按下面的步骤生成并提交。
 
